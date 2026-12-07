@@ -145,9 +145,9 @@ function navigateToOverview() {
 function renderRailsAndTaskStrip() {
   // Left rail stage navigation
   const railList = document.getElementById('railStageList');
-  railList.innerHTML = MAIN_STAGES.map((s) => {
+  railList.innerHTML = MAIN_STAGES.map((s, index) => {
     const active = detailExpanded && s.id === progress.activeStageId ? 'active' : '';
-    return `<button type="button" class="rail-link ${active}" data-rail-stage="${escapeHtml(s.id)}">${escapeHtml(s.shortName)}</button>`;
+    return `<button type="button" class="rail-link ${active}" data-rail-stage="${escapeHtml(s.id)}" ${active ? 'aria-current="page"' : ''}><span class="rail-index" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>${escapeHtml(s.shortName.replace(/^\d+\.\s*/, ""))}</button>`;
   }).join('');
 
   railList.querySelectorAll('[data-rail-stage]').forEach((btn) => {
@@ -157,6 +157,8 @@ function renderRailsAndTaskStrip() {
       openStageDetail(btn.getAttribute('data-rail-stage'));
     });
   });
+
+  document.getElementById("btnOverviewFolders").classList.toggle("overview-current", !detailExpanded);
 
   // Top horizontal task strip (single "继续学习" CTA)
   const activeStage = MAIN_STAGES.find((s) => s.id === progress.activeStageId) || MAIN_STAGES[0];
@@ -208,13 +210,14 @@ function renderRailsAndTaskStrip() {
 
 function renderFolderGrid() {
   const grid = document.getElementById('folderGrid');
-  grid.innerHTML = MAIN_STAGES.map((stage) => {
+  grid.innerHTML = MAIN_STAGES.map((stage, index) => {
     const isCurrent = stage.id === progress.activeStageId;
     const st = getStageStatusInfo(stage.id);
     const quiz = progress.quizResults[stage.id];
     const quizMini = quiz ? `自检 ${quiz.score}/${quiz.total}` : '未自检';
 
     return `<button type="button" class="folder-card ${isCurrent ? 'is-current' : ''}" data-folder-stage="${escapeHtml(stage.id)}">
+      <div class="course-index" aria-hidden="true"><span class="course-number">STAGE / ${String(index + 1).padStart(2, '0')}</span><span class="course-arrow">↗</span></div>
       <div class="folder-head-row">
         <div class="folder-title">${escapeHtml(stage.shortName)}</div>
         ${isCurrent ? '<span class="folder-current-tag">当前阶段</span>' : ''}

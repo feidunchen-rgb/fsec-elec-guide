@@ -16,7 +16,7 @@
           <p class="brand-sub">纯静态无后端 · 浏览器本地存档</p>
         </div>
       </div>
-      <span class="offline-pill">纯静态离线可用</span>
+      <span class="offline-pill">本机存档 · V2</span>
     </div>
   </header>
 
@@ -28,7 +28,7 @@
   <!-- 手机端折叠导航抽屉（<=960px 显示，默认收起） -->
   <div class="mobile-only-bar">
     <details id="mobileNavDrawer" class="mobile-drawer">
-      <summary>☰ 学习路线与练习入口（点击展开）</summary>
+      <summary>☰ 课程导航与交互练习</summary>
       <div id="mobileRailSlot" class="mobile-rail-slot"></div>
     </details>
   </div>
@@ -39,7 +39,7 @@
       <div id="leftRailContent" class="rail-stack">
         <div class="rail-group">
           <div class="rail-heading">学习路线</div>
-          <button type="button" class="rail-link" id="btnOverviewFolders">文件夹总览（收起详情）</button>
+          <button type="button" class="rail-link" id="btnOverviewFolders">课程总览</button>
           <div id="railStageList" class="rail-sublist"></div>
         </div>
 
@@ -58,9 +58,10 @@
       <div id="homeOverviewPane" class="home-overview-pane">
         <!-- 顶部一条紧凑的「继续学习」横向任务区 -->
         <section class="task-strip" aria-label="当前任务与继续学习">
+          <svg class="hero-traces" viewBox="0 0 500 220" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M10 200h70l32-32h103l32-32h113l45-45h95 M74 220l48-48h72l49-49h85l48-48h124 M205 220l48-48h98l63-63h86 M148 119h60l50-50h77l34-34h131 M393 220l36-36h71"/><circle cx="10" cy="200" r="4"/><circle cx="148" cy="119" r="4"/><circle cx="370" cy="35" r="4"/><circle cx="429" cy="184" r="4"/></g></svg>
           <div class="task-strip-info">
             <div class="task-strip-top">
-              <span class="task-eyebrow">当前任务</span>
+              <span class="task-eyebrow">学习驾驶舱 · 当前任务</span>
               <div id="entryPickerGroup" class="entry-group" role="group" aria-label="基础起点"></div>
             </div>
             <h2 id="taskStripStageTitle" class="task-strip-title">加载中…</h2>
@@ -72,10 +73,10 @@
         </section>
 
         <!-- 主体：5 个阶段文件夹卡片 -->
-        <section aria-label="FSEC 电控主线 5 阶段文件夹">
+        <section class="course-board" aria-label="FSEC 电控主线五阶段">
           <div class="section-head">
-            <h2>电控主线课程（5 阶段文件夹）</h2>
-            <span class="muted-small">点文件夹进入独立课程页查看链接、实验与自检</span>
+            <h2>电控主线</h2>
+            <span class="muted-small">5 个阶段 · 课程 / 实验 / 自检</span>
           </div>
           <div id="folderGrid" class="folder-grid"></div>
         </section>
@@ -138,7 +139,7 @@
       <div class="bottom-docs">
         <details class="bottom-usage-details">
           <summary>使用说明</summary>
-          <p>1. 先在顶部选起点（从零开始 / 会 C / 会 STM32），点「继续学习」或任意文件夹展开课程与实验。2. 「标记已学」与「自检通过」分开保存在当前浏览器。3. 交作业点右侧「导出短报告 (.md)」，换设备前点「备份 JSON」。</p>
+          <p>1. 先在顶部选起点（从零开始 / 会 C / 会 STM32），点「继续学习」或任意阶段卡进入课程与实验。2. 「标记已学」与「自检通过」分开保存在当前浏览器。3. 交作业点页面下方「导出短报告 (.md)」，换设备前点「备份 JSON」。</p>
         </details>
         <a class="bottom-link" href="./使用说明.md" target="_blank" rel="noopener noreferrer">完整一页说明</a>
         <a class="bottom-link" href="./THIRD-PARTY-LICENSES.txt" target="_blank" rel="noopener noreferrer">开源许可与署名</a>
