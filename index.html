@@ -33,8 +33,8 @@
     </details>
   </div>
 
-  <!-- 桌面三栏主体：左侧导航 18% | 中间学习主区 60% | 右侧进度 22% -->
-  <div class="workbench-shell">
+  <!-- 桌面主体：首页三栏 (18/60/22)；进入课程视图后切换为两栏 (左侧导航 | 全宽课程区) -->
+  <div class="workbench-shell" id="workbenchShell">
     <aside class="left-rail" id="desktopLeftRail" aria-label="学习导航">
       <div id="leftRailContent" class="rail-stack">
         <div class="rail-group">
@@ -53,45 +53,47 @@
       </div>
     </aside>
 
-    <!-- 中间学习主区（始终最宽 60%）：顶部横向继续学习区 -> 5阶段文件夹 -> 展开详情 -> 选修折叠 -->
+    <!-- 中间学习主区（首页模式为三栏中间 60%；课程模式右侧全宽给课程） -->
     <main class="center-workbench" aria-label="学习主区">
-      <!-- 顶部一条紧凑的「继续学习」横向任务区 -->
-      <section class="task-strip" aria-label="当前任务与继续学习">
-        <div class="task-strip-info">
-          <div class="task-strip-top">
-            <span class="task-eyebrow">当前任务</span>
-            <div id="entryPickerGroup" class="entry-group" role="group" aria-label="基础起点"></div>
+      <div id="homeOverviewPane" class="home-overview-pane">
+        <!-- 顶部一条紧凑的「继续学习」横向任务区 -->
+        <section class="task-strip" aria-label="当前任务与继续学习">
+          <div class="task-strip-info">
+            <div class="task-strip-top">
+              <span class="task-eyebrow">当前任务</span>
+              <div id="entryPickerGroup" class="entry-group" role="group" aria-label="基础起点"></div>
+            </div>
+            <h2 id="taskStripStageTitle" class="task-strip-title">加载中…</h2>
+            <p id="taskStripDesc" class="task-strip-desc">加载中…</p>
           </div>
-          <h2 id="taskStripStageTitle" class="task-strip-title">加载中…</h2>
-          <p id="taskStripDesc" class="task-strip-desc">加载中…</p>
-        </div>
-        <div class="task-strip-cta">
-          <button type="button" id="btnContinueStudy" class="btn btn-primary btn-continue">继续学习</button>
-        </div>
-      </section>
+          <div class="task-strip-cta">
+            <button type="button" id="btnContinueStudy" class="btn btn-primary btn-continue">继续学习</button>
+          </div>
+        </section>
 
-      <!-- 主体：5 个阶段文件夹卡片 -->
-      <section aria-label="FSEC 电控主线 5 阶段文件夹">
-        <div class="section-head">
-          <h2>电控主线课程（5 阶段文件夹）</h2>
-          <span class="muted-small">点文件夹展开课程链接、实验与自检</span>
-        </div>
-        <div id="folderGrid" class="folder-grid"></div>
-      </section>
+        <!-- 主体：5 个阶段文件夹卡片 -->
+        <section aria-label="FSEC 电控主线 5 阶段文件夹">
+          <div class="section-head">
+            <h2>电控主线课程（5 阶段文件夹）</h2>
+            <span class="muted-small">点文件夹进入独立课程页查看链接、实验与自检</span>
+          </div>
+          <div id="folderGrid" class="folder-grid"></div>
+        </section>
 
-      <!-- 展开的阶段详情（默认收起） -->
-      <section id="stageDetailSection" class="stage-detail-section hidden" aria-label="展开的阶段详情"></section>
+        <!-- 选修折叠区 -->
+        <section aria-label="选修拓展资源">
+          <details id="electivesDetails" class="electives-box">
+            <summary>
+              <span>选修与跨方向参考（默认折叠 · 不作主线通关条件）</span>
+              <span class="muted-small">电机 FOC / PCB / 视觉 / Simulink / CAD</span>
+            </summary>
+            <div id="electivesContent" class="electives-content"></div>
+          </details>
+        </section>
+      </div>
 
-      <!-- 选修折叠区 -->
-      <section aria-label="选修拓展资源">
-        <details id="electivesDetails" class="electives-box">
-          <summary>
-            <span>选修与跨方向参考（默认折叠 · 不作主线通关条件）</span>
-            <span class="muted-small">电机 FOC / PCB / 视觉 / Simulink / CAD</span>
-          </summary>
-          <div id="electivesContent" class="electives-content"></div>
-        </details>
-      </section>
+      <!-- 独立课程视图（点击文件夹、左栏课程或继续学习后全宽展示） -->
+      <section id="stageDetailSection" class="stage-detail-section hidden" aria-label="独立课程视图"></section>
     </main>
 
     <!-- 右侧窄进度面板（22%）：只放进度、待复习和下一步 -->

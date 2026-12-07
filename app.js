@@ -56,6 +56,30 @@ const SHORT_FOLDER_DESC = {
 let progress = loadProgress();
 let detailExpanded = false;
 
+function parseStageFromLocation() {
+  const h = window.location.hash || '';
+  const m = h.match(/^#\/?stage\/([a-z0-9-]+)$/i);
+  if (m && MAIN_STAGES.some((s) => s.id === m[1])) {
+    return m[1];
+  }
+  return null;
+}
+
+function syncViewFromLocation(shouldRender = true) {
+  const hashStageId = parseStageFromLocation();
+  if (hashStageId) {
+    progress.activeStageId = hashStageId;
+    detailExpanded = true;
+    progress = saveProgress(progress);
+  } else {
+    detailExpanded = false;
+  }
+  if (shouldRender) {
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
 const cRunner = new CRunnerClient({ timeoutMs: 3000 });
 const simBus = createSharedSimBus();
 
@@ -99,10 +123,23 @@ function openStageDetail(stageId, scrollIntoView = true) {
   progress.activeStageId = stageId;
   detailExpanded = true;
   progress = saveProgress(progress);
+  const targetHash = `#/stage/${stageId}`;
+  if (window.location.hash !== targetHash) {
+    window.history.pushState({ view: 'course', stageId }, '', targetHash);
+  }
   renderAll();
   if (scrollIntoView) {
-    document.getElementById('stageDetailSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
+}
+
+function navigateToOverview() {
+  detailExpanded = false;
+  if (window.location.hash && window.location.hash !== '#/' && window.location.hash !== '#') {
+    window.history.pushState({ view: 'home' }, '', '#/');
+  }
+  renderAll();
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function renderRailsAndTaskStrip() {
@@ -252,7 +289,7 @@ function renderStageLabHtml(stage) {
     const pct = Math.round((stm32AdcRaw / 4095) * 100);
     return `<div class="lab-box">
       <div class="lab-head">
-        <h4>阶段 2 出口对照台：ADC+DMA 定时采样 → 串口输出流程演示</h4>
+        <h4>阶段 2 出口对照台：ADC+DMA 定时采样 → 串口输出流程与时序波形</h4>
         <span class="badge">模拟板载采样流程</span>
       </div>
       <div class="sim-grid">
@@ -261,12 +298,30 @@ function renderStageLabHtml(stage) {
             <label for="stm32AdcSlider">模拟电位器 ADC 采样值：<strong>${stm32AdcRaw}</strong> / 4095（对应 ${pct}%）</label>
             <input id="stm32AdcSlider" type="range" min="0" max="4095" step="1" value="${stm32AdcRaw}" />
           </div>
-          <p class="muted-small">推荐实操验证链：电位器 → ADC1+DMA → TIM 20ms → USART1 打印至串口助手。</p>
+          <p class="muted-small prose-measure">推荐实操验证链：电位器 → ADC1+DMA → TIM 20ms → USART1 打印至串口助手。</p>
         </div>
         <div class="sim-panel">
           <h5>模拟串口调试助手输出预览（115200 bps）</h5>
           <div class="terminal-out">[TIM 20ms] ADC_RAW=${stm32AdcRaw}, Volt=${voltage}V, Pct=${pct}%</div>
         </div>
+      </div>
+      <div class="waveform-card" aria-label="STM32 定时采样与串口输出时序波形图">
+        <div class="muted-small" style="margin-bottom:6px;"><strong>波形示意图：</strong>TIM 20ms 周期触发 → ADC 采样 + DMA 静默搬运 → USART1 异步发送（不卡主循环）</div>
+        <svg viewBox="0 0 880 120" xmlns="http://www.w3.org/2000/svg" role="img">
+          <rect x="0" y="0" width="880" height="120" fill="#F8FAFC" rx="6"/>
+          <text x="14" y="28" font-size="12" font-weight="700" fill="#0F172A">TIM 20ms 节拍</text>
+          <polyline points="120,32 180,32 180,14 205,14 205,32 450,32 450,14 475,14 475,32 720,32 720,14 745,14 745,32 860,32" fill="none" stroke="#1D4ED8" stroke-width="2.2"/>
+          <text x="14" y="66" font-size="12" font-weight="700" fill="#0F172A">ADC + DMA</text>
+          <rect x="208" y="49" width="74" height="20" rx="4" fill="#DCEAFF" stroke="#2563EB"/>
+          <text x="220" y="63" font-size="11" fill="#1E3A8A">DMA 搬运</text>
+          <rect x="478" y="49" width="74" height="20" rx="4" fill="#DCEAFF" stroke="#2563EB"/>
+          <text x="490" y="63" font-size="11" fill="#1E3A8A">DMA 搬运</text>
+          <rect x="748" y="49" width="74" height="20" rx="4" fill="#DCEAFF" stroke="#2563EB"/>
+          <text x="760" y="63" font-size="11" fill="#1E3A8A">DMA 搬运</text>
+          <text x="14" y="102" font-size="12" font-weight="700" fill="#0F172A">USART TX 帧</text>
+          <polyline points="120,88 286,88 292,106 308,106 314,88 328,106 346,88 362,106 382,88 556,88 562,106 582,88 602,106 622,88 640,88 860,88" fill="none" stroke="#0F766E" stroke-width="2.2"/>
+          <text x="392" y="103" font-size="11" fill="#0F766E">打印数值 (${voltage}V)</text>
+        </svg>
       </div>
     </div>`;
   }
@@ -316,7 +371,24 @@ function renderStageLabHtml(stage) {
         <h4>阶段 3 交互实验：虚构 CAN 帧与 DBC 解码练习（无硬件可做）</h4>
         <span class="badge">与阶段 4 / 5 共用同一份 DBC</span>
       </div>
-      <p class="muted-small">${escapeHtml(SHARED_MOCK_DBC.disclaimer)}</p>
+      <p class="muted-small prose-measure">${escapeHtml(SHARED_MOCK_DBC.disclaimer)}</p>
+
+      <div class="waveform-card" aria-label="CAN 总线差分电平与标准帧结构波形图">
+        <div class="muted-small" style="margin-bottom:6px;"><strong>CAN 差分电平与标准帧结构图：</strong>隐性(逻辑1)=CANH/CANL 约 2.5V；显性(逻辑0)=CANH≈3.5V、CANL≈1.5V（压差 ~2V）</div>
+        <svg viewBox="0 0 880 132" xmlns="http://www.w3.org/2000/svg" role="img">
+          <rect x="0" y="0" width="880" height="132" fill="#F8FAFC" rx="6"/>
+          <text x="14" y="34" font-size="12" font-weight="700" fill="#1D4ED8">CAN_H</text>
+          <polyline points="85,48 130,48 140,22 210,22 220,48 270,48 280,22 460,22 470,48 680,48 690,22 760,22 770,48 860,48" fill="none" stroke="#1D4ED8" stroke-width="2.4"/>
+          <text x="14" y="66" font-size="12" font-weight="700" fill="#0F766E">CAN_L</text>
+          <polyline points="85,54 130,54 140,80 210,80 220,54 270,54 280,80 460,80 470,54 680,54 690,80 760,80 770,54 860,54" fill="none" stroke="#0F766E" stroke-width="2.4"/>
+          <rect x="85" y="92" width="60" height="24" rx="4" fill="#E2E8F0" stroke="#94A3B8"/><text x="97" y="108" font-size="11" fill="#0F172A">SOF</text>
+          <rect x="149" y="92" width="136" height="24" rx="4" fill="#DCEAFF" stroke="#2563EB"/><text x="163" y="108" font-size="11" font-weight="700" fill="#1E3A8A">11-bit CAN ID</text>
+          <rect x="289" y="92" width="76" height="24" rx="4" fill="#E2E8F0" stroke="#94A3B8"/><text x="303" y="108" font-size="11" fill="#0F172A">DLC (8B)</text>
+          <rect x="369" y="92" width="260" height="24" rx="4" fill="#DCFCE7" stroke="#16A34A"/><text x="415" y="108" font-size="11" font-weight="700" fill="#166534">Data Payload (Byte0 ~ Byte7)</text>
+          <rect x="633" y="92" width="120" height="24" rx="4" fill="#FEF3C7" stroke="#D97706"/><text x="655" y="108" font-size="11" fill="#92400E">CRC / ACK</text>
+          <rect x="757" y="92" width="95" height="24" rx="4" fill="#E2E8F0" stroke="#94A3B8"/><text x="782" y="108" font-size="11" fill="#0F172A">EOF 帧尾</text>
+        </svg>
+      </div>
 
       <details class="alt-details">
         <summary>查看共用模拟整车 DBC 协议表（${escapeHtml(SHARED_MOCK_DBC.name)}）</summary>
@@ -505,7 +577,13 @@ function renderStageLabHtml(stage) {
 }
 
 function renderStageDetailPanel() {
+  const shell = document.getElementById('workbenchShell');
+  const homePane = document.getElementById('homeOverviewPane');
   const container = document.getElementById('stageDetailSection');
+
+  shell?.classList.toggle('is-course-view', detailExpanded);
+  homePane?.classList.toggle('hidden', detailExpanded);
+
   if (!detailExpanded) {
     container.classList.add('hidden');
     container.innerHTML = '';
@@ -560,7 +638,7 @@ function renderStageDetailPanel() {
 
   const quizHtml = `<div class="quiz-box" id="stageQuizBox">
     <h4>阶段自检（每阶段最多一次检查 · 离线本地判分 · 与「已学」分开记录）</h4>
-    <p class="muted-small">支持单选、多选与固定答案题，共 ${stage.selfCheck.questions.length} 题。未交卷不显示对错与解析；交卷后可展开「答案解析」与「相关知识点」，重新答题时自动隐藏旧判分。</p>
+    <p class="muted-small quiz-intro">支持单选、多选与固定答案题，共 ${stage.selfCheck.questions.length} 题。未交卷不显示对错与解析；交卷后可展开「答案解析」与「相关知识点」，重新答题时自动隐藏旧判分。</p>
     <form id="stageQuizForm">
       ${stage.selfCheck.questions
         .map(
@@ -584,7 +662,11 @@ function renderStageDetailPanel() {
     </form>
   </div>`;
 
-  container.innerHTML = `<article class="stage-card">
+  container.innerHTML = `<div class="course-topbar">
+      <button type="button" id="btnBackOverview" class="btn btn-outline btn-sm">← 返回总览</button>
+      <span class="muted-small">独立课程视图 · 浏览器后退可回首页，刷新仍保留本课</span>
+    </div>
+    <article class="stage-card">
     <div class="stage-card-head">
       <div>
         <span class="badge ${st.badgeClass}">${escapeHtml(st.text)}</span>
@@ -596,7 +678,6 @@ function renderStageDetailPanel() {
         <button type="button" id="btnToggleStageLearned" class="btn ${learned ? 'btn-outline' : 'btn-teal'} btn-sm">
           ${learned ? '✓ 已标已学（点此撤销）' : '标记已学'}
         </button>
-        <button type="button" id="btnCollapseDetail" class="btn btn-ghost btn-sm">收起详情</button>
       </div>
     </div>
 
@@ -623,10 +704,7 @@ function renderStageDetailPanel() {
 }
 
 function bindStageEvents(stage) {
-  document.getElementById('btnCollapseDetail')?.addEventListener('click', () => {
-    detailExpanded = false;
-    renderAll();
-  });
+  document.getElementById('btnBackOverview')?.addEventListener('click', navigateToOverview);
 
   document.querySelectorAll('[data-set-lib]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -947,11 +1025,13 @@ function initGlobalControls() {
   });
 
   document.getElementById('btnOverviewFolders').addEventListener('click', () => {
-    detailExpanded = false;
     const mobileDrawer = document.getElementById('mobileNavDrawer');
     if (mobileDrawer) mobileDrawer.open = false;
-    renderAll();
+    navigateToOverview();
   });
+
+  window.addEventListener('popstate', () => syncViewFromLocation(true));
+  window.addEventListener('hashchange', () => syncViewFromLocation(true));
 
   document.querySelectorAll('[data-jump-lab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -967,8 +1047,7 @@ function initGlobalControls() {
 
   document.getElementById('btnResetProgress').addEventListener('click', () => {
     progress = saveProgress(createDefaultProgress(progress.entryLevel));
-    detailExpanded = false;
-    renderAll();
+    navigateToOverview();
     showToast('已清空本浏览器内的进度记录。');
   });
 
@@ -982,6 +1061,7 @@ function initGlobalControls() {
   syncResponsiveRailPlacement();
 }
 
+syncViewFromLocation(false);
 initGlobalControls();
 renderElectives();
 renderAll();

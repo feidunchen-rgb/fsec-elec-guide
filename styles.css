@@ -167,6 +167,20 @@ code {
   align-items: start;
 }
 
+/* 独立课程视图：桌面只保留左侧导航，右侧全部留给课程 */
+.workbench-shell.is-course-view {
+  grid-template-columns: minmax(220px, 18fr) 82fr;
+}
+.workbench-shell.is-course-view .right-rail {
+  display: none;
+}
+
+.home-overview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 /* Left Rail (18%) */
 .left-rail {
   background: var(--surface);
@@ -698,13 +712,40 @@ code {
   border-color: #FECACA;
 }
 
-/* Expanded Stage Card */
+/* Expanded Dedicated Course View */
+.course-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
 .stage-card {
   background: var(--surface);
-  border: 1.5px solid var(--primary-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 20px 22px;
   box-shadow: var(--shadow-soft);
+}
+
+/* 说明文字保持舒适行宽，不拉成一整行；实验/波形/自检用足全宽 */
+.prose-measure {
+  max-width: 68ch;
+}
+
+.waveform-card {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+.waveform-card svg {
+  width: 100%;
+  height: auto;
+  display: block;
 }
 
 .stage-card-head {
@@ -800,6 +841,7 @@ code {
   font-size: 0.84rem;
   color: var(--muted);
   margin: 4px 0;
+  max-width: 68ch;
 }
 
 .alt-details {
@@ -845,9 +887,10 @@ code {
   border: 1px solid var(--warn-border);
   color: #78350F;
   border-radius: 8px;
-  padding: 9px 11px;
-  font-size: 0.83rem;
-  margin-bottom: 10px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  margin-bottom: 12px;
+  max-width: 72ch;
 }
 .asset-alert {
   background: var(--danger-bg);
@@ -974,8 +1017,12 @@ code {
 }
 .quiz-q-title {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   margin-bottom: 6px;
+  max-width: 68ch;
+}
+.quiz-intro {
+  max-width: 68ch;
 }
 .quiz-opt {
   display: flex;
@@ -1034,7 +1081,8 @@ code {
 }
 .quiz-details-body {
   margin-top: 6px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
+  max-width: 68ch;
 }
 .quiz-details-body p {
   margin: 4px 0;
@@ -1128,11 +1176,15 @@ code {
   .topbar-inner {
     padding: 10px 14px;
   }
-  .workbench-shell {
+  .workbench-shell,
+  .workbench-shell.is-course-view {
     grid-template-columns: 1fr;
     padding: 0 14px;
     margin-top: 12px;
     gap: 14px;
+  }
+  .stage-card {
+    padding: 14px;
   }
   .left-rail {
     display: none;
