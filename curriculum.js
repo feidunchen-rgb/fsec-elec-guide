@@ -403,13 +403,14 @@ export const MAIN_STAGES = [
       },
       {
         id: 'res-can-dbc-pending',
-        author: '汽车电子 CAN DBC 专题（原 PPT 提及）',
-        courseName: 'DBC 协议制定与 Intel/Motorola 字节序专题课',
-        episode: '待补直达链接（先用本页「虚构帧交互练习」直接上手解包、缩放与超时）',
-        url: null,
+        author: 'CS Selectronics',
+        courseName: 'DBC 信号与 Intel/Motorola 字节序',
+        episode: '配合本页虚构帧练习，阅读 DBC 信号定义和大小端示例。',
+        url: 'https://www.csselectronics.com/pages/can-dbc-file-database-intro',
+        linkLabel: '打开 DBC 图文（英文）',
         bvid: null,
-        verified: false,
-        durationNote: '视频时长待核；暂未收录未核实直达链接。'
+        verified: true,
+        durationNote: '图文资料，不是原 PPT 所指的视频；按需阅读。'
       }
     ],
     selfCheck: {
@@ -487,13 +488,14 @@ export const MAIN_STAGES = [
       },
       {
         id: 'res-vcu-pending',
-        author: '高校 FSEC 电控公开课（原 PPT 提及）',
-        courseName: 'FSEC 电动方程式 VCU 软件架构与规则代码分享',
-        episode: '待补直达链接（先用本页「VCU 模拟实验台」演练任务周期、状态机与 DBC 发帧）',
-        url: null,
+        author: 'USC Formula Electric',
+        courseName: 'USC 车队 STM32 VCU 工程示例',
+        episode: '先做本站模拟实验，再看 USC 车队的公开 VCU 源码。',
+        url: 'https://github.com/SCFormulaElectric/vcu_stm32',
+        linkLabel: '打开 USC 车队开源示例',
         bvid: null,
-        verified: false,
-        durationNote: '未收录无核实搜索结果直达；视频时长待核。'
+        verified: true,
+        durationNote: '代码参考，不是教学视频，也不是本队上车配置。'
       }
     ],
     selfCheck: {
@@ -555,13 +557,14 @@ export const MAIN_STAGES = [
     supportsLibSwitch: false,
     primaryResource: {
       id: 'res-dash-pending',
-      author: '陶晶驰串口屏教程（原 PPT 提及）',
-      courseName: '陶晶驰串口屏零基础教程（方向盘仪表界面与 STM32 串口刷新）',
-      episode: '待补直达链接（串口收发原理沿用阶段 2；先用下方联调板体验「同源 DBC 解码 → 仪表显示 → 日志记录」）',
-      url: null,
+      author: '淘晶驰（厂商官方）',
+      courseName: '淘晶驰串口屏开发入门（仪表显示参考）',
+      episode: '先看厂商的串口屏开发流程，再用本页联调板体验 DBC 解码、显示和日志。',
+      url: 'https://www.tjc1688.com/contents/25/181.html',
+      linkLabel: '打开厂商串口屏入门图文',
       bvid: null,
-      verified: false,
-      durationNote: '原 PPT 为检索提示，未核实单集直达链接与时长，标记待补。'
+      verified: true,
+      durationNote: '图文资料，不是完整视频课程。'
     },
     alternatives: [
       {
@@ -577,9 +580,9 @@ export const MAIN_STAGES = [
     ],
     gitSidecar: {
       title: '协作实操旁注：Git 防覆盖 + 全组共用同一份 DBC',
-      url: null,
-      statusLabel: '待补直达链接（Git 极简入门课）',
-      durationNote: '视频时长待核；放在第一次联调协同旁边按需看即可，不单独强制刷课。',
+      url: 'https://search.bilibili.com/all?keyword=Git%20%E6%95%99%E7%A8%8B%2030%E5%88%86%E9%92%9F%20%E9%80%9F%E6%88%90%20Gitee',
+      statusLabel: 'B 站搜索入口 · 选学',
+      durationNote: '这是搜索入口，不是指定视频；第一次联调时按需看提交、拉取和冲突处理。',
       checklist: [
         'VCU、仪表、数据采集、上位机全组维护唯一一份整车 .dbc 与对应的 can_protocol.h 头文件',
         '修改某个 CAN ID 或信号 Scale/字节序前，先 git pull 同步最新协议分支再提交，防止把队友代码覆盖',

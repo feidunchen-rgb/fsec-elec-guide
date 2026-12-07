@@ -153,7 +153,7 @@ function renderResourceBlock(res, isPrimary) {
     ? '<span class="badge badge-rec">主推 1 套</span>'
     : '<span class="badge">备选 / 补充</span>';
   const linkArea = res.verified && res.url
-    ? `<a class="btn btn-teal btn-sm" href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer">打开 B 站课程（${escapeHtml(res.bvid || '外链')}）</a>`
+    ? `<a class="btn btn-teal btn-sm" href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(res.linkLabel || ('打开 B 站课程（' + (res.bvid || '外链') + '）'))}</a>`
     : `<span class="badge badge-failed">待补直达链接（不冒充直达）</span>`;
 
   return `<div class="${isPrimary ? 'resource-box' : 'alt-item'}">
@@ -456,7 +456,7 @@ function renderStageLabHtml(stage) {
       <div class="resource-box" style="margin-top:12px;">
         <div class="resource-box-head">
           <strong>${escapeHtml(gitSidecar.title)}</strong>
-          <span class="badge badge-failed">${escapeHtml(gitSidecar.statusLabel)}</span>
+          ${gitSidecar.url ? `<a class="btn btn-teal btn-sm" href="${escapeHtml(gitSidecar.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(gitSidecar.statusLabel)}</a>` : `<span class="badge badge-failed">${escapeHtml(gitSidecar.statusLabel)}</span>`}
         </div>
         <p class="resource-meta">${escapeHtml(gitSidecar.durationNote)}</p>
         <ul class="muted-small" style="margin:6px 0 0;padding-left:18px;">
