@@ -1,0 +1,1022 @@
+import { ELECTIVES, ENTRY_LEVELS, MAIN_STAGES, SHARED_MOCK_DBC } from './curriculum.js';
+import {
+  buildBackupJsonString,
+  buildShortReportMarkdown,
+  computeNextRecommendation,
+  createDefaultProgress,
+  getRecommendedStartStage,
+  loadProgress,
+  parseAndValidateBackupJson,
+  saveProgress
+} from './storage.js';
+import { C_PRESETS, CRunnerClient } from './c-runner.js';
+import {
+  createSharedSimBus,
+  decodeMessageWithSharedDbc,
+  encodeDashStatusFrame,
+  encodeDriveCmdFrame,
+  formatHexBytes,
+  parseHexBytes
+} from './labs.js';
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function downloadTextFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function todayStamp() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+let progress = loadProgress();
+const cRunner = new CRunnerClient({ timeoutMs: 3000 });
+const simBus = createSharedSimBus();
+
+// Stage 1 C editor transient state
+let cCodeDraft = C_PRESETS[0].code;
+let cLastOutput = { status: '未运行（可直接点「运行代码」，资源加载失败也不阻塞主线）', stdout: '', stderr: '', assetError: false };
+
+// Stage 2 STM32 simulation transient state
+let stm32AdcRaw = 2048;
+
+// Stage 3 CAN+DBC lab transient state
+const canLabState = {
+  selectedId: 0x201,
+  hexInput: formatHexBytes(encodeDashStatusFrame({ speedKmh: 45, socPct: 84, vcuStateCode: 3, faultMask: 0, aliveCounter: 12 })),
+  endianMode: 'dbc',
+  elapsedMs: 20,
+  parseError: ''
+};
+
+// Stage 4 VCU transient message
+let vcuActionNotice = '提示：先勾选「踩下刹车」，确保油门 ≤ 5% 再点「RTD 启动」。';
+
+function showToast(msg, kind = 'info') {
+  const banner = document.getElementById('toastBanner');
+  const textEl = document.getElementById('toastText');
+  banner.className = 'toast-banner';
+  if (kind === 'error') banner.classList.add('toast-error');
+  if (kind === 'ok') banner.classList.add('toast-ok');
+  textEl.textContent = msg;
+  banner.classList.remove('hidden');
+}
+
+function hideToast() {
+  document.getElementById('toastBanner').classList.add('hidden');
+}
+
+function getStageStatusInfo(stageId) {
+  const passed = progress.passedStageIds.includes(stageId);
+  const learned = progress.learnedStageIds.includes(stageId);
+  const quiz = progress.quizResults[stageId];
+  if (passed) return { key: 'passed', text: '✓ 自检通过', badgeClass: 'badge-passed' };
+  if (quiz && !quiz.passed) return { key: 'failed', text: '△ 自检待补', badgeClass: 'badge-failed' };
+  if (learned) return { key: 'learned', text: '● 已学 · 待自检', badgeClass: 'badge-learned' };
+  const recId = getRecommendedStartStage(progress.entryLevel);
+  if (stageId === recId) return { key: 'recommended', text: '★ 推荐起步', badgeClass: 'badge-rec' };
+  return { key: 'pending', text: '○ 未开始', badgeClass: 'badge-pending' };
+}
+
+function renderEntryAndHero() {
+  const group = document.getElementById('entryPickerGroup');
+  const summaryEl = document.getElementById('entrySummaryText');
+  const currentEntry = ENTRY_LEVELS.find((e) => e.id === progress.entryLevel) || ENTRY_LEVELS[0];
+
+  group.innerHTML = ENTRY_LEVELS.map((item) => {
+    const active = item.id === progress.entryLevel ? 'active' : '';
+    return `<button type="button" class="entry-btn ${active}" data-entry-id="${escapeHtml(item.id)}">
+      <strong>${escapeHtml(item.label)}</strong>
+      <span>${escapeHtml(item.badge)}</span>
+    </button>`;
+  }).join('');
+
+  summaryEl.textContent = currentEntry.summary;
+  document.getElementById('statLearned').textContent = `${progress.learnedStageIds.length} / ${MAIN_STAGES.length}`;
+  document.getElementById('statPassed').textContent = `${progress.passedStageIds.length} / ${MAIN_STAGES.length}`;
+  document.getElementById('heroNextText').textContent = computeNextRecommendation(progress);
+  document.getElementById('stuckNoteInput').value = progress.stuckNote || '';
+
+  group.querySelectorAll('[data-entry-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-entry-id');
+      progress.entryLevel = id;
+      progress.activeStageId = getRecommendedStartStage(id);
+      progress = saveProgress(progress);
+      renderAll();
+      showToast(`已切换起点为「${ENTRY_LEVELS.find((x) => x.id === id)?.label || id}」，推荐先看对应阶段，也可手动点任意阶段切换。`, 'ok');
+    });
+  });
+}
+
+function renderStepper() {
+  const stepper = document.getElementById('stageStepper');
+  stepper.innerHTML = MAIN_STAGES.map((stage) => {
+    const st = getStageStatusInfo(stage.id);
+    const active = stage.id === progress.activeStageId ? 'active' : '';
+    return `<button type="button" class="step-pill ${active}" data-stage-id="${escapeHtml(stage.id)}">
+      <span class="step-pill-title">${escapeHtml(stage.shortName)}</span>
+      <span class="step-pill-status"><span class="badge ${st.badgeClass}">${escapeHtml(st.text)}</span></span>
+    </button>`;
+  }).join('');
+
+  stepper.querySelectorAll('[data-stage-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      progress.activeStageId = btn.getAttribute('data-stage-id');
+      progress = saveProgress(progress);
+      renderAll();
+    });
+  });
+}
+
+function renderResourceBlock(res, isPrimary) {
+  const titleBadge = isPrimary
+    ? '<span class="badge badge-rec">主推 1 套</span>'
+    : '<span class="badge">备选 / 补充</span>';
+  const linkArea = res.verified && res.url
+    ? `<a class="btn btn-teal btn-sm" href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer">打开 B 站课程（${escapeHtml(res.bvid || '外链')}）</a>`
+    : `<span class="badge badge-failed">待补直达链接（不冒充直达）</span>`;
+
+  return `<div class="${isPrimary ? 'resource-box' : 'alt-item'}">
+    <div class="resource-box-head">
+      <div>
+        ${titleBadge}
+        <span class="resource-title"> ${escapeHtml(res.courseName)}</span>
+        <span class="muted-small">（作者/来源：${escapeHtml(res.author)}）</span>
+      </div>
+      ${linkArea}
+    </div>
+    <p class="resource-meta"><strong>看哪些：</strong>${escapeHtml(res.episode)}</p>
+    <p class="resource-meta"><strong>时长与说明：</strong>${escapeHtml(res.durationNote)}</p>
+  </div>`;
+}
+
+function renderStageLabHtml(stage) {
+  if (stage.labType === 'c_sandbox') {
+    const presetButtons = C_PRESETS.map(
+      (p) => `<button type="button" class="btn btn-outline btn-xs" data-c-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`
+    ).join('');
+    const assetBanner = cLastOutput.assetError
+      ? `<div id="cAssetErrorBanner" class="asset-alert">${escapeHtml(cLastOutput.stderr)}</div>`
+      : '';
+
+    return `<div class="lab-box">
+      <div class="lab-head">
+        <h4>阶段 1 交互实验：静态浏览器 C 沙箱（@yowasp/clang WASM，无服务端编译）</h4>
+        <span class="muted-small">资源加载失败时有明确提示，不阻断主线推进</span>
+      </div>
+      ${assetBanner}
+      <div class="lab-toolbar">
+        ${presetButtons}
+      </div>
+      <textarea id="cCodeEditor" class="code-editor" spellcheck="false" aria-label="C 语言练习代码编辑框">${escapeHtml(cCodeDraft)}</textarea>
+      <div class="lab-toolbar">
+        <button type="button" id="btnRunC" class="btn btn-primary btn-sm">编译并运行 C 代码</button>
+        <button type="button" id="btnStopC" class="btn btn-outline btn-sm">强停 Worker</button>
+        <span id="cRunStatus" class="muted-small">${escapeHtml(cLastOutput.status)}</span>
+      </div>
+      <div class="terminal-out" id="cTerminalOut">${escapeHtml(cLastOutput.stdout || '（标准输出 stdout 将显示在这里）')}${
+        cLastOutput.stderr && !cLastOutput.assetError
+          ? `<div class="terminal-err">${escapeHtml(cLastOutput.stderr)}</div>`
+          : ''
+      }</div>
+    </div>`;
+  }
+
+  if (stage.labType === 'stm32_checklist') {
+    const voltage = ((stm32AdcRaw / 4095) * 3.3).toFixed(2);
+    const pct = Math.round((stm32AdcRaw / 4095) * 100);
+    return `<div class="lab-box">
+      <div class="lab-head">
+        <h4>阶段 2 出口对照台：ADC+DMA 定时采样 → 串口输出流程演示</h4>
+        <span class="badge">模拟板载采样流程</span>
+      </div>
+      <p class="muted-small">拖动滑块理解 STM32 12 位 ADC（0~4095）如何换算成电压并通过定时器周期打印到串口助手：</p>
+      <div class="sim-grid">
+        <div class="sim-panel">
+          <div class="range-row">
+            <label for="stm32AdcSlider">模拟电位器 ADC 采样值：<strong>${stm32AdcRaw}</strong> / 4095（对应 ${pct}%）</label>
+            <input id="stm32AdcSlider" type="range" min="0" max="4095" step="1" value="${stm32AdcRaw}" />
+          </div>
+          <p class="muted-small">推荐实操验证链：旋转电位器 → ADC1+DMA 搬运至 <code>adc_buf[0]</code> → TIM 定时 20ms 触发换算 → <code>USART1</code> 发至串口助手。</p>
+        </div>
+        <div class="sim-panel">
+          <h5>模拟串口调试助手输出预览（115200 bps）</h5>
+          <div class="terminal-out">[TIM 20ms] ADC_RAW=${stm32AdcRaw}, Volt=${voltage}V, Pct=${pct}%</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (stage.labType === 'can_dbc_lab') {
+    const decoded = (() => {
+      try {
+        const bytes = parseHexBytes(canLabState.hexInput);
+        canLabState.parseError = '';
+        return decodeMessageWithSharedDbc(canLabState.selectedId, bytes, {
+          endianMode: canLabState.endianMode,
+          elapsedMs: canLabState.elapsedMs
+        });
+      } catch (err) {
+        canLabState.parseError = err.message;
+        return null;
+      }
+    })();
+
+    const dbcRows = SHARED_MOCK_DBC.messages.flatMap((m) =>
+      m.signals.map(
+        (s) => `<tr>
+          <td><code>${escapeHtml(m.idHex)}</code> (${escapeHtml(m.name)})</td>
+          <td><strong>${escapeHtml(s.label)}</strong> (<code>${escapeHtml(s.name)}</code>)</td>
+          <td>${escapeHtml(s.endian === 'motorola' ? 'Motorola 大端' : 'Intel 小端')} · Byte${s.startByte}${s.lengthBits === 16 ? `~${s.startByte + 1}` : ''}</td>
+          <td>Scale=${s.scale}, Offset=${s.offset} ${escapeHtml(s.unit)}</td>
+          <td>${m.timeoutMs} ms</td>
+        </tr>`
+      )
+    ).join('');
+
+    const signalResultRows = decoded?.known
+      ? decoded.signals
+          .map(
+            (sig) => `<tr>
+              <td><strong>${escapeHtml(sig.label)}</strong> (<code>${escapeHtml(sig.name)}</code>)</td>
+              <td>${escapeHtml(sig.endianUsed === 'motorola' ? 'Motorola 大端' : 'Intel 小端')}</td>
+              <td><code>${sig.raw}</code> (0x${sig.raw.toString(16).toUpperCase()})</td>
+              <td><strong>${escapeHtml(sig.display)}</strong></td>
+            </tr>`
+          )
+          .join('')
+      : '';
+
+    return `<div class="lab-box">
+      <div class="lab-head">
+        <h4>阶段 3 交互实验：虚构 CAN 帧与 DBC 解码练习（无硬件可做）</h4>
+        <span class="badge">与阶段 4 / 5 共用同一份 DBC</span>
+      </div>
+      <p class="muted-small">${escapeHtml(SHARED_MOCK_DBC.disclaimer)} 另：双 STM32 + TJA1050 硬件 500kbps 互发属于<strong>可选实践</strong>，无板子可直接完成本实验。</p>
+
+      <details class="alt-details">
+        <summary>查看共用模拟整车 DBC 协议表（${escapeHtml(SHARED_MOCK_DBC.name)}）</summary>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>CAN ID</th><th>信号</th><th>字节序与字节位</th><th>缩放 / 偏移</th><th>超时阈值</th></tr></thead>
+            <tbody>${dbcRows}</tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="lab-toolbar" style="margin-top:10px;">
+        <button type="button" class="btn btn-outline btn-xs" id="btnCanPresetDash">加载预设：0x201 正常行车 (45km/h, 84%)</button>
+        <button type="button" class="btn btn-outline btn-xs" id="btnCanPresetCmd">加载预设：0x202 大端限功示例 (78.0kW, +45Nm)</button>
+        <button type="button" class="btn btn-outline btn-xs" id="btnCanPresetFault">加载预设：0x201 故障激活</button>
+      </div>
+
+      <div class="sim-grid">
+        <div class="sim-panel">
+          <h5>输入模拟 CAN 帧参数</h5>
+          <div class="range-row">
+            <label for="canSelectId">CAN ID（标准 11-bit）：</label>
+            <select id="canSelectId">
+              <option value="513" ${canLabState.selectedId === 0x201 ? 'selected' : ''}>0x201 - VCU_DashStatus (超时 200ms)</option>
+              <option value="514" ${canLabState.selectedId === 0x202 ? 'selected' : ''}>0x202 - VCU_DriveCmd (含 Motorola 大端)</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <label for="canHexInput">8 字节 Payload（十六进制空格分隔）：</label>
+            <input id="canHexInput" type="text" style="width:100%;padding:6px 8px;font-family:Consolas,monospace;" value="${escapeHtml(canLabState.hexInput)}" />
+          </div>
+          <div class="range-row">
+            <label for="canEndianSelect">字节序对照试验（对比大小端解码差异）：</label>
+            <select id="canEndianSelect">
+              <option value="dbc" ${canLabState.endianMode === 'dbc' ? 'selected' : ''}>按 DBC 协议约定（推荐正确值）</option>
+              <option value="intel" ${canLabState.endianMode === 'intel' ? 'selected' : ''}>强制全按 Intel 小端试算</option>
+              <option value="motorola" ${canLabState.endianMode === 'motorola' ? 'selected' : ''}>强制全按 Motorola 大端试算</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <label for="canElapsedRange">模拟报文到达间隔：<strong>${canLabState.elapsedMs} ms</strong>（${
+              decoded?.timedOut ? '<span style="color:#b91c1c;">已超 DBC 超时阈值！</span>' : '周期内正常'
+            }）</label>
+            <input id="canElapsedRange" type="range" min="10" max="400" step="10" value="${canLabState.elapsedMs}" />
+          </div>
+        </div>
+
+        <div class="sim-panel">
+          <h5>实时解包结果 ${decoded?.timedOut ? '<span class="badge badge-failed">CAN 超时告警</span>' : '<span class="badge badge-passed">帧在线</span>'}</h5>
+          ${
+            canLabState.parseError
+              ? `<div class="asset-alert">${escapeHtml(canLabState.parseError)}</div>`
+              : `<div class="data-table-wrap"><table class="data-table"><thead><tr><th>信号</th><th>所用字节序</th><th>原始 Raw</th><th>物理值</th></tr></thead><tbody>${signalResultRows}</tbody></table></div>`
+          }
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (stage.labType === 'vcu_sim_lab') {
+    const s = simBus.state;
+    const summary = simBus.stepVcuSimulation('实验台实时渲染');
+    const frame201Hex = s.latestFrames[0x201]?.hex || '';
+    const frame202Hex = s.latestFrames[0x202]?.hex || '';
+
+    return `<div class="lab-box">
+      <div class="lab-head">
+        <h4>阶段 4 交互实验：FreeRTOS 任务与 VCU 控制逻辑模拟台</h4>
+        <span class="badge badge-rec">实时驱动阶段 5 仪表</span>
+      </div>
+      <div class="safety-banner">
+        <strong>安全与规则边界声明：</strong>本实验台为<strong>纯网页教学仿真</strong>，不上实车、不对真实设备发送任何控制指令；实验中所涉数值（例如 10% 踏板偏差示例、78.0 kW 限功示例）仅源于团队学习路径 PPT 的教学举例，<strong>不代表现行正式比赛规则</strong>，且软件逻辑与限功<strong>绝不能替代独立硬件安全回路</strong>（如急停/BSPD/IMD/AMS 硬件关断链）。
+      </div>
+
+      <p class="muted-small"><strong>FreeRTOS 多任务分工示意：</strong><code>Task_Sensor (10ms, vTaskDelayUntil)</code> 采双踏板/刹车 → 写队列 <code>xQueueSend</code> → <code>Task_VCU_FSM (20ms)</code> 判安全状态机与限功 → <code>Task_CAN_Tx (20ms)</code> 发出 <code>0x201</code> / <code>0x202</code>。</p>
+
+      <div class="sim-grid">
+        <div class="sim-panel">
+          <h5>输入模拟（调节踏板 / 刹车 / RTD / 故障）</h5>
+          <div class="range-row">
+            <label for="vcuApps1">APPS1 油门 1 路：<strong>${s.apps1}%</strong></label>
+            <input id="vcuApps1" type="range" min="0" max="100" step="1" value="${s.apps1}" />
+          </div>
+          <div class="range-row">
+            <label for="vcuApps2">APPS2 油门 2 路：<strong>${s.apps2}%</strong>（两路差值：${summary.appsDiff}%）</label>
+            <input id="vcuApps2" type="range" min="0" max="100" step="1" value="${s.apps2}" />
+          </div>
+          <div class="range-row">
+            <label for="vcuPowerLimit">示例限功阈值：<strong>${s.powerLimitKw} kW</strong>（来自 PPT 教学示例）</label>
+            <input id="vcuPowerLimit" type="range" min="20" max="100" step="2" value="${s.powerLimitKw}" />
+          </div>
+          <div class="lab-toolbar">
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;">
+              <input id="vcuBrakeCheck" type="checkbox" ${s.brake ? 'checked' : ''} /> 踩下刹车信号
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;">
+              <input id="vcuTimeoutCheck" type="checkbox" ${s.canTimeoutInjected ? 'checked' : ''} /> 注入 CAN 超时
+            </label>
+          </div>
+          <div class="lab-toolbar">
+            <button type="button" id="btnVcuSync35" class="btn btn-outline btn-xs">同步推至 35% 油门</button>
+            <button type="button" id="btnVcuSync85" class="btn btn-outline btn-xs">全油门 85%（触发限功示例）</button>
+            <button type="button" id="btnVcuMismatch" class="btn btn-danger-ghost btn-xs">模拟 1 路断线超差</button>
+            <button type="button" id="btnVcuReset" class="btn btn-outline btn-xs">踏板归零复位</button>
+            <button type="button" id="btnVcuRtd" class="btn btn-teal btn-sm">尝试触发 RTD 启动</button>
+          </div>
+        </div>
+
+        <div class="sim-panel">
+          <h5>VCU 状态机输出与实时 CAN 模拟帧</h5>
+          <p><strong>当前状态：</strong><span class="badge ${
+            summary.vcuStateCode === 4 ? 'badge-failed' : summary.vcuStateCode === 3 ? 'badge-passed' : 'badge-learned'
+          }">${escapeHtml(summary.vcuStateLabel)}</span></p>
+          <p class="muted-small">${escapeHtml(vcuActionNotice)}</p>
+          <ul class="muted-small" style="padding-left:18px;margin:6px 0;">
+            <li>计算输出扭矩（模拟）：<strong>${summary.rawTorqueNm} N·m</strong> ${summary.limited ? '（已按示例功率阈值限功！）' : ''}</li>
+            <li>模拟车速：<strong>${summary.speedKmh} km/h</strong></li>
+            <li>故障位掩码：<code>0x${summary.faultMask.toString(16).toUpperCase().padStart(2, '0')}</code> ${
+              summary.appsMismatch ? '[双踏板超差示例]' : ''
+            } ${summary.brakeThrottleConflict ? '[踩刹车踩油门互锁]' : ''} ${s.canTimeoutInjected ? '[CAN 超时]' : ''}</li>
+          </ul>
+          <p class="muted-small" style="margin-bottom:4px;">已按 <code>${escapeHtml(SHARED_MOCK_DBC.name)}</code> 打包模拟帧：</p>
+          <div class="terminal-out" style="min-height:auto;">0x201: ${escapeHtml(frame201Hex)}
+0x202: ${escapeHtml(frame202Hex)}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if (stage.labType === 'dash_log_lab') {
+    const f201 = simBus.state.latestFrames[0x201];
+    const sigs = f201?.decoded?.signals || [];
+    const getVal = (name) => sigs.find((x) => x.name === name)?.display || '—';
+    const faultRaw = sigs.find((x) => x.name === 'FaultMask')?.raw ?? 0;
+    const timedOut = Boolean(f201?.decoded?.timedOut);
+
+    const logRows = simBus.state.logs
+      .slice(0, 8)
+      .map(
+        (l) => `<tr>
+          <td>${escapeHtml(l.timestamp)}</td>
+          <td>${escapeHtml(l.action)}</td>
+          <td><code>${escapeHtml(l.idHex)}</code> <code>${escapeHtml(l.hex)}</code></td>
+          <td>${l.speedKmh} km/h</td>
+          <td>${l.socPct}%</td>
+          <td>${escapeHtml(l.vcuState)}</td>
+          <td><code>${escapeHtml(l.faultMask)}</code>${l.timedOut ? ' [TIMEOUT]' : ''}</td>
+        </tr>`
+      )
+      .join('');
+
+    const gitSidecar = stage.gitSidecar;
+    return `<div class="lab-box">
+      <div class="lab-head">
+        <h4>阶段 5 联调实验：方向盘仪表与数据日志（共用阶段 3~4 模拟 DBC）</h4>
+        <span class="badge badge-rec">协议同源：${escapeHtml(SHARED_MOCK_DBC.name)}</span>
+      </div>
+
+      <div class="gauge-grid">
+        <div class="gauge-card"><span class="gauge-val" id="dashSpeedVal">${escapeHtml(getVal('VehicleSpeed'))}</span><span class="gauge-lbl">仪表车速（0x201）</span></div>
+        <div class="gauge-card"><span class="gauge-val" id="dashSocVal">${escapeHtml(getVal('BatterySOC'))}</span><span class="gauge-lbl">电池 SOC（0x201）</span></div>
+        <div class="gauge-card"><span class="gauge-val" id="dashStateVal">${escapeHtml(getVal('VcuState'))}</span><span class="gauge-lbl">VCU 状态机</span></div>
+        <div class="gauge-card"><span class="gauge-val" style="color:${faultRaw || timedOut ? '#b91c1c' : '#15803d'};">${
+          faultRaw || timedOut ? `告警 0x${faultRaw.toString(16).toUpperCase()}` : '正常无故障'
+        }</span><span class="gauge-lbl">故障弹窗状态</span></div>
+      </div>
+
+      <div class="lab-toolbar">
+        <button type="button" id="btnDashInjectDrive" class="btn btn-teal btn-sm">推入一帧模拟行车 (踩油门+RTD)</button>
+        <button type="button" id="btnDashInjectFault" class="btn btn-danger-ghost btn-sm">推入一帧模拟故障报文</button>
+        <button type="button" id="btnDashDownloadCsv" class="btn btn-outline btn-sm">下载仿真日志 (.csv)</button>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>时间</th><th>触发动作</th><th>原始帧（0x201）</th><th>车速</th><th>SOC</th><th>状态</th><th>故障掩码</th></tr></thead>
+          <tbody>${logRows}</tbody>
+        </table>
+      </div>
+
+      <div class="resource-box" style="margin-top:12px;">
+        <div class="resource-box-head">
+          <strong>${escapeHtml(gitSidecar.title)}</strong>
+          <span class="badge badge-failed">${escapeHtml(gitSidecar.statusLabel)}</span>
+        </div>
+        <p class="resource-meta">${escapeHtml(gitSidecar.durationNote)}</p>
+        <ul class="muted-small" style="margin:6px 0 0;padding-left:18px;">
+          ${gitSidecar.checklist.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
+        </ul>
+      </div>
+    </div>`;
+  }
+
+  return '';
+}
+
+function renderStageDetail() {
+  const container = document.getElementById('stageDetailSection');
+  const stage = MAIN_STAGES.find((s) => s.id === progress.activeStageId) || MAIN_STAGES[0];
+  const st = getStageStatusInfo(stage.id);
+  const learned = progress.learnedStageIds.includes(stage.id);
+  const quizSaved = progress.quizResults[stage.id];
+
+  const primaryRes = stage.supportsLibSwitch
+    ? stage.primaryByLib[progress.stm32Lib]
+    : stage.primaryResource;
+  const altList = stage.supportsLibSwitch
+    ? stage.alternativesByLib[progress.stm32Lib]
+    : stage.alternatives;
+
+  const libSwitchHtml = stage.supportsLibSwitch
+    ? `<div class="lib-toggle" role="group" aria-label="STM32 库二选一">
+        <button type="button" class="${progress.stm32Lib === 'hal' ? 'active' : ''}" data-set-lib="hal">HAL 库主线</button>
+        <button type="button" class="${progress.stm32Lib === 'stdlib' ? 'active' : ''}" data-set-lib="stdlib">标准库主线</button>
+      </div>`
+    : '';
+
+  const renderQuestionInput = (q) => {
+    if (q.type === 'multiple') {
+      return q.options
+        .map(
+          (opt, oi) => `<label class="quiz-opt">
+            <input type="checkbox" name="q_${escapeHtml(q.id)}" value="${oi}" />
+            <span>${escapeHtml(opt)}</span>
+          </label>`
+        )
+        .join('');
+    }
+    if (q.type === 'fill') {
+      return `<div class="quiz-fill-wrap">
+        <input type="text" class="quiz-fill-input" name="q_${escapeHtml(q.id)}" placeholder="${escapeHtml(q.placeholder || '请输入固定答案')}" autocomplete="off" />
+      </div>`;
+    }
+    return q.options
+      .map(
+        (opt, oi) => `<label class="quiz-opt">
+          <input type="radio" name="q_${escapeHtml(q.id)}" value="${oi}" />
+          <span>${escapeHtml(opt)}</span>
+        </label>`
+      )
+      .join('');
+  };
+
+  const quizHtml = `<div class="quiz-box" id="stageQuizBox">
+    <h4>阶段自检（每阶段最多一次检查 · 离线本地判分 · 与「已学」分开记录）</h4>
+    <p class="muted-small">支持单选、多选与固定答案题，共 ${stage.selfCheck.questions.length} 题。未交卷不显示对错与解析；交卷后可展开「答案解析」与「相关知识点」，重新答题时自动隐藏旧判分。</p>
+    <form id="stageQuizForm">
+      ${stage.selfCheck.questions
+        .map(
+          (q, qi) => `<div class="quiz-q" data-qid="${escapeHtml(q.id)}">
+            <div class="quiz-q-title">${qi + 1}. ${escapeHtml(q.prompt)}</div>
+            ${renderQuestionInput(q)}
+            <div class="quiz-feedback hidden" id="fb_${escapeHtml(q.id)}"></div>
+          </div>`
+        )
+        .join('')}
+      <div class="lab-toolbar" style="margin-top:10px;">
+        <button type="submit" id="btnSubmitStageQuiz" class="btn btn-primary">提交本阶段离线自检</button>
+        <button type="button" id="btnResetQuizAnswers" class="btn btn-outline btn-sm">重新答题</button>
+        ${
+          quizSaved
+            ? `<span class="muted-small" id="lastQuizBadge">上次自检记录：${quizSaved.score}/${quizSaved.total}（${quizSaved.passed ? '已通过' : '未通过'}）</span>`
+            : ''
+        }
+      </div>
+      <div id="quizOverallSummary" class="quiz-summary hidden"></div>
+    </form>
+  </div>`;
+
+  container.innerHTML = `<article class="stage-card">
+    <div class="stage-card-head">
+      <div>
+        <span class="badge ${st.badgeClass}">${escapeHtml(st.text)}</span>
+        <span class="badge">${escapeHtml(stage.difficulty)}</span>
+        <h3>${escapeHtml(stage.title)}</h3>
+      </div>
+      <div class="stage-head-controls">
+        ${libSwitchHtml}
+        <button type="button" id="btnToggleStageLearned" class="btn ${learned ? 'btn-outline' : 'btn-teal'}">
+          ${learned ? '✓ 已标已学（点此撤销）' : '标记已学'}
+        </button>
+      </div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item"><strong>适合谁</strong>${escapeHtml(stage.suitableFor)}</div>
+      <div class="meta-item"><strong>难度与已核视频时长</strong>${escapeHtml(stage.difficulty)} ｜ ${escapeHtml(stage.videoDuration)}</div>
+      <div class="meta-item"><strong>哪些必看</strong>${escapeHtml(stage.mustWatch)}</div>
+      <div class="meta-item"><strong>可跳过 / 学习时间估算</strong>${escapeHtml(stage.skipGuide)}<br><span class="muted-small">${escapeHtml(stage.learningEstimate)}</span></div>
+      <div class="meta-item full"><strong>一句验收标准</strong>${escapeHtml(stage.acceptance)}</div>
+    </div>
+
+    ${renderResourceBlock(primaryRes, true)}
+
+    <details class="alt-details">
+      <summary>备选与补充资源（默认折叠，共 ${altList.length} 项）</summary>
+      ${altList.map((alt) => renderResourceBlock(alt, false)).join('')}
+    </details>
+
+    ${renderStageLabHtml(stage)}
+    ${quizHtml}
+  </article>`;
+
+  bindStageEvents(stage);
+}
+
+function bindStageEvents(stage) {
+  // STM32 HAL/Stdlib switch
+  document.querySelectorAll('[data-set-lib]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      progress.stm32Lib = btn.getAttribute('data-set-lib');
+      progress = saveProgress(progress);
+      renderAll();
+      showToast(`已切换 STM32 主推为：${progress.stm32Lib === 'hal' ? 'HAL 库' : '标准库'}（二选一即可，不重复刷）。`, 'ok');
+    });
+  });
+
+  // Toggle learned separately from passed
+  document.getElementById('btnToggleStageLearned')?.addEventListener('click', () => {
+    const set = new Set(progress.learnedStageIds);
+    const wasLearned = set.has(stage.id);
+    if (wasLearned) {
+      set.delete(stage.id);
+      showToast(`已撤销「${stage.shortName}」的已学标记（自检通过记录独立保留不受影响）。`);
+    } else {
+      set.add(stage.id);
+      showToast(`已将「${stage.shortName}」标记为【已学 · 待自检】，完成下方离线自检即可确认通过。`, 'ok');
+    }
+    progress.learnedStageIds = [...set];
+    progress = saveProgress(progress);
+    renderAll();
+  });
+
+  // Lab bindings by stage type
+  if (stage.labType === 'c_sandbox') {
+    const editor = document.getElementById('cCodeEditor');
+    editor?.addEventListener('input', () => {
+      cCodeDraft = editor.value;
+    });
+    document.querySelectorAll('[data-c-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = C_PRESETS.find((p) => p.id === btn.getAttribute('data-c-preset'));
+        if (preset) {
+          cCodeDraft = preset.code;
+          editor.value = cCodeDraft;
+        }
+      });
+    });
+    document.getElementById('btnRunC')?.addEventListener('click', async () => {
+      const code = editor ? editor.value : cCodeDraft;
+      cCodeDraft = code;
+      const statusEl = document.getElementById('cRunStatus');
+      if (statusEl) statusEl.textContent = '准备静态编译器...';
+      const result = await cRunner.run(code, {
+        onStatus(s) {
+          if (statusEl) statusEl.textContent = s.message || '编译中...';
+        },
+        onProgress(pct) {
+          if (statusEl && Number.isFinite(pct)) statusEl.textContent = `加载静态编译包 ${Math.round(pct)}%...`;
+        }
+      });
+      cLastOutput = {
+        status: result.assetError
+          ? '静态编译资源加载失败（不影响主线学课与自检）'
+          : result.ok
+          ? `运行成功（编译 ${result.compileTimeMs}ms，执行 ${result.runTimeMs}ms）`
+          : `运行未成功（exitCode=${result.exitCode}）`,
+        stdout: result.stdout || '',
+        stderr: result.stderr || '',
+        assetError: Boolean(result.assetError)
+      };
+      renderStageDetail();
+    });
+    document.getElementById('btnStopC')?.addEventListener('click', () => {
+      cRunner.abort('已手动停止 C 编译运行 Worker');
+      cLastOutput = { status: '已手动中止', stdout: '', stderr: '', assetError: false };
+      renderStageDetail();
+    });
+  }
+
+  if (stage.labType === 'stm32_checklist') {
+    document.getElementById('stm32AdcSlider')?.addEventListener('input', (e) => {
+      stm32AdcRaw = Number(e.target.value);
+      renderStageDetail();
+    });
+  }
+
+  if (stage.labType === 'can_dbc_lab') {
+    document.getElementById('btnCanPresetDash')?.addEventListener('click', () => {
+      canLabState.selectedId = 0x201;
+      canLabState.hexInput = formatHexBytes(
+        encodeDashStatusFrame({ speedKmh: 45, socPct: 84, vcuStateCode: 3, faultMask: 0, aliveCounter: 12 })
+      );
+      canLabState.elapsedMs = 20;
+      renderStageDetail();
+    });
+    document.getElementById('btnCanPresetCmd')?.addEventListener('click', () => {
+      canLabState.selectedId = 0x202;
+      canLabState.hexInput = formatHexBytes(
+        encodeDriveCmdFrame({ powerLimitKw: 78.0, torqueNm: 45.0, throttlePct: 35, brakeActive: false })
+      );
+      canLabState.elapsedMs = 10;
+      renderStageDetail();
+    });
+    document.getElementById('btnCanPresetFault')?.addEventListener('click', () => {
+      canLabState.selectedId = 0x201;
+      canLabState.hexInput = formatHexBytes(
+        encodeDashStatusFrame({ speedKmh: 0, socPct: 81, vcuStateCode: 4, faultMask: 0b0101, aliveCounter: 99 })
+      );
+      canLabState.elapsedMs = 260;
+      renderStageDetail();
+    });
+    document.getElementById('canSelectId')?.addEventListener('change', (e) => {
+      canLabState.selectedId = Number(e.target.value);
+      renderStageDetail();
+    });
+    document.getElementById('canHexInput')?.addEventListener('change', (e) => {
+      canLabState.hexInput = e.target.value;
+      renderStageDetail();
+    });
+    document.getElementById('canEndianSelect')?.addEventListener('change', (e) => {
+      canLabState.endianMode = e.target.value;
+      renderStageDetail();
+    });
+    document.getElementById('canElapsedRange')?.addEventListener('input', (e) => {
+      canLabState.elapsedMs = Number(e.target.value);
+      renderStageDetail();
+    });
+  }
+
+  if (stage.labType === 'vcu_sim_lab') {
+    const s = simBus.state;
+    document.getElementById('vcuApps1')?.addEventListener('input', (e) => {
+      s.apps1 = Number(e.target.value);
+      vcuActionNotice = `已调整 APPS1=${s.apps1}%。`;
+      simBus.stepVcuSimulation('调节 APPS1');
+      renderStageDetail();
+    });
+    document.getElementById('vcuApps2')?.addEventListener('input', (e) => {
+      s.apps2 = Number(e.target.value);
+      vcuActionNotice = `已调整 APPS2=${s.apps2}%。`;
+      simBus.stepVcuSimulation('调节 APPS2');
+      renderStageDetail();
+    });
+    document.getElementById('vcuPowerLimit')?.addEventListener('input', (e) => {
+      s.powerLimitKw = Number(e.target.value);
+      vcuActionNotice = `已调整示例功率阈值=${s.powerLimitKw} kW。`;
+      simBus.stepVcuSimulation('调节示例限功阈值');
+      renderStageDetail();
+    });
+    document.getElementById('vcuBrakeCheck')?.addEventListener('change', (e) => {
+      s.brake = e.target.checked;
+      vcuActionNotice = s.brake ? '刹车已踩下。' : '刹车已松开。';
+      simBus.stepVcuSimulation(s.brake ? '踩下刹车' : '松开刹车');
+      renderStageDetail();
+    });
+    document.getElementById('vcuTimeoutCheck')?.addEventListener('change', (e) => {
+      s.canTimeoutInjected = e.target.checked;
+      vcuActionNotice = s.canTimeoutInjected ? '已注入 CAN 报文超时告警！' : '已解除 CAN 超时。';
+      simBus.stepVcuSimulation(s.canTimeoutInjected ? '注入 CAN 超时' : '解除 CAN 超时');
+      renderStageDetail();
+    });
+    document.getElementById('btnVcuSync35')?.addEventListener('click', () => {
+      s.apps1 = 35;
+      s.apps2 = 35;
+      s.brake = false;
+      vcuActionNotice = '已将两路踏板同步推至 35%。';
+      simBus.stepVcuSimulation('同步踩 35% 油门');
+      renderStageDetail();
+    });
+    document.getElementById('btnVcuSync85')?.addEventListener('click', () => {
+      s.apps1 = 85;
+      s.apps2 = 85;
+      s.brake = false;
+      vcuActionNotice = '已同步踩至 85%，若处于 RTD_ACTIVE 可观察到示例限功标记激活。';
+      simBus.stepVcuSimulation('同步踩 85%（限功演示）');
+      renderStageDetail();
+    });
+    document.getElementById('btnVcuMismatch')?.addEventListener('click', () => {
+      s.apps1 = 60;
+      s.apps2 = 12;
+      vcuActionNotice = '已模拟两路踏板偏差 > 10%（示例故障：自动退出 RTD 并切入 FAULT_SHUTDOWN）。';
+      simBus.stepVcuSimulation('注入双踏板超差示例');
+      renderStageDetail();
+    });
+    document.getElementById('btnVcuReset')?.addEventListener('click', () => {
+      s.apps1 = 0;
+      s.apps2 = 0;
+      s.brake = false;
+      s.canTimeoutInjected = false;
+      s.rtdActive = false;
+      vcuActionNotice = '已将踏板归零并复位模拟故障。';
+      simBus.stepVcuSimulation('复位仿真台');
+      renderStageDetail();
+    });
+    document.getElementById('btnVcuRtd')?.addEventListener('click', () => {
+      const res = simBus.tryTriggerRtd();
+      vcuActionNotice = res.reason;
+      simBus.stepVcuSimulation(res.ok ? '触发 RTD 成功' : '触发 RTD 被拦截');
+      renderStageDetail();
+    });
+  }
+
+  if (stage.labType === 'dash_log_lab') {
+    document.getElementById('btnDashInjectDrive')?.addEventListener('click', () => {
+      const s = simBus.state;
+      s.canTimeoutInjected = false;
+      s.apps1 = 0;
+      s.apps2 = 0;
+      s.brake = true;
+      simBus.tryTriggerRtd();
+      s.brake = false;
+      s.apps1 = 55;
+      s.apps2 = 55;
+      simBus.stepVcuSimulation('仪表联调：正常行车帧');
+      renderStageDetail();
+    });
+    document.getElementById('btnDashInjectFault')?.addEventListener('click', () => {
+      const s = simBus.state;
+      s.apps1 = 70;
+      s.apps2 = 5;
+      simBus.stepVcuSimulation('仪表联调：模拟双踏板超差故障');
+      renderStageDetail();
+    });
+    document.getElementById('btnDashDownloadCsv')?.addEventListener('click', () => {
+      const header = 'Time,Action,CAN_ID,HexPayload,Speed_kmh,SOC_pct,VCU_State,FaultMask,Torque_Nm\n';
+      const body = simBus.state.logs
+        .map((l) => `${l.timestamp},"${l.action}",${l.idHex},"${l.hex}",${l.speedKmh},${l.socPct},"${l.vcuState}",${l.faultMask},${l.torqueNm}`)
+        .join('\n');
+      downloadTextFile(`fsec-sim-can-log-${todayStamp()}.csv`, '\uFEFF' + header + body, 'text/csv;charset=utf-8');
+      showToast('已下载当前共享模拟 DBC 仿真 CAN 日志（.csv）。', 'ok');
+    });
+  }
+
+  // Self-check Quiz helpers: hide stale grading on any re-answering
+  const quizForm = document.getElementById('stageQuizForm');
+  const clearQuizGradingDisplay = () => {
+    for (const q of stage.selfCheck.questions) {
+      const fb = document.getElementById(`fb_${q.id}`);
+      if (fb) {
+        fb.className = 'quiz-feedback hidden';
+        fb.innerHTML = '';
+      }
+    }
+    const summaryEl = document.getElementById('quizOverallSummary');
+    if (summaryEl) {
+      summaryEl.className = 'quiz-summary hidden';
+      summaryEl.textContent = '';
+    }
+  };
+
+  quizForm?.addEventListener('input', clearQuizGradingDisplay);
+  quizForm?.addEventListener('change', clearQuizGradingDisplay);
+
+  document.getElementById('btnResetQuizAnswers')?.addEventListener('click', () => {
+    quizForm?.reset();
+    clearQuizGradingDisplay();
+    showToast('已清空本题区作答并隐藏旧判分，可重新答题。');
+  });
+
+  // Self-check Quiz submit
+  quizForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const qs = stage.selfCheck.questions;
+    let score = 0;
+    const wrongItems = [];
+
+    for (const q of qs) {
+      const fb = document.getElementById(`fb_${q.id}`);
+      let isCorrect = false;
+
+      if (q.type === 'multiple') {
+        const selected = [...document.querySelectorAll(`input[name="q_${q.id}"]:checked`)]
+          .map((el) => Number(el.value))
+          .sort((a, b) => a - b);
+        const expected = [...(q.answerIndices || [])].sort((a, b) => a - b);
+        isCorrect =
+          selected.length === expected.length &&
+          selected.every((v, idx) => v === expected[idx]);
+      } else if (q.type === 'fill') {
+        const inputEl = document.querySelector(`input[name="q_${q.id}"]`);
+        const normVal = String(inputEl?.value || '').trim().toLowerCase();
+        const accepted = (q.acceptedAnswers || []).map((a) => String(a).trim().toLowerCase());
+        isCorrect = normVal !== '' && accepted.includes(normVal);
+      } else {
+        const checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+        const chosen = checked ? Number(checked.value) : -1;
+        isCorrect = chosen === q.answerIndex;
+      }
+
+      if (isCorrect) {
+        score += 1;
+        fb.className = 'quiz-feedback right';
+      } else {
+        fb.className = 'quiz-feedback wrong';
+        wrongItems.push({ prompt: q.prompt, hint: q.knowledgePoint });
+      }
+
+      fb.innerHTML = `<div class="quiz-verdict">${isCorrect ? '✓ 回答正确' : '✗ 回答错误'}</div>
+        <details class="quiz-details quiz-exp-details">
+          <summary>答案解析（点击展开）</summary>
+          <div class="quiz-details-body">
+            <p><strong>为什么对：</strong>${escapeHtml(q.whyCorrect)}</p>
+            <p><strong>常见错因：</strong>${escapeHtml(q.commonMistake)}</p>
+          </div>
+        </details>
+        <details class="quiz-details quiz-kp-details">
+          <summary>相关知识点（点击展开）</summary>
+          <div class="quiz-details-body">
+            <p>${escapeHtml(q.knowledgePoint)}</p>
+          </div>
+        </details>`;
+      fb.classList.remove('hidden');
+    }
+
+    const passed = score >= stage.selfCheck.passScore;
+    progress.quizResults[stage.id] = {
+      passed,
+      score,
+      total: qs.length,
+      wrongItems,
+      submittedAt: new Date().toISOString()
+    };
+
+    const passedSet = new Set(progress.passedStageIds);
+    if (passed) {
+      passedSet.add(stage.id);
+    } else {
+      passedSet.delete(stage.id);
+    }
+    progress.passedStageIds = [...passedSet];
+    progress = saveProgress(progress);
+
+    // Update top hero + stepper without wiping inline feedback elements
+    renderEntryAndHero();
+    renderStepper();
+
+    const summaryEl = document.getElementById('quizOverallSummary');
+    summaryEl.className = `quiz-summary ${passed ? 'pass' : 'fail'}`;
+    summaryEl.textContent = passed
+      ? `自检通过（${score}/${qs.length}）！明确下一步：${stage.selfCheck.nextOnPass}`
+      : `本次得分 ${score}/${qs.length}（暂未通过）。可点开上方「答案解析 / 相关知识点」复盘，修改选项将自动隐藏旧判分；下一步：${stage.selfCheck.nextOnFail}`;
+    summaryEl.classList.remove('hidden');
+
+    showToast(passed ? `「${stage.shortName}」离线自检通过！` : `「${stage.shortName}」有错题，可展开解析复盘后重答。`, passed ? 'ok' : 'info');
+  });
+}
+
+function renderElectives() {
+  const container = document.getElementById('electivesContent');
+  container.innerHTML = ELECTIVES.map(
+    (grp) => `<div class="elec-group">
+      <h4>${escapeHtml(grp.category)}</h4>
+      <p class="muted-small" style="margin:0 0 8px;">${escapeHtml(grp.timingHint)}</p>
+      ${grp.items
+        .map(
+          (item) => `<div class="elec-item">
+            <strong>${escapeHtml(item.title)}</strong> <span class="muted-small">（${escapeHtml(item.author)}）</span><br>
+            <span class="muted-small">${escapeHtml(item.durationNote)}</span>
+            <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
+              ${item.url ? `<a class="btn btn-outline btn-xs" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">打开 B 站参考课</a>` : ''}
+              ${item.altUrl ? `<a class="btn btn-outline btn-xs" href="${escapeHtml(item.altUrl)}" target="_blank" rel="noopener noreferrer">打开并列参考课</a>` : ''}
+            </div>
+          </div>`
+        )
+        .join('')}
+    </div>`
+  ).join('');
+}
+
+function renderAll() {
+  renderEntryAndHero();
+  renderStepper();
+  renderStageDetail();
+}
+
+function handleExportMarkdown() {
+  const md = buildShortReportMarkdown(progress);
+  downloadTextFile(`FSEC学习短报告-${todayStamp()}.md`, md, 'text/markdown;charset=utf-8');
+  showToast('已生成精简学习短报告（.md），请直接发送给你的带教者。', 'ok');
+}
+
+function handleExportJson() {
+  const json = buildBackupJsonString(progress);
+  downloadTextFile(`fsec-static-backup-${todayStamp()}.json`, json, 'application/json;charset=utf-8');
+  showToast('已导出当前浏览器进度备份（.json）。', 'ok');
+}
+
+function handleImportJsonFile(fileInput) {
+  const file = fileInput.files?.[0];
+  fileInput.value = '';
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const restored = parseAndValidateBackupJson(String(reader.result || ''));
+      progress = saveProgress(restored);
+      renderAll();
+      showToast('已从 JSON 备份恢复学习进度！', 'ok');
+    } catch (err) {
+      // 损坏或非法备份绝不覆盖旧进度
+      showToast(err.message || '导入失败：文件格式不合法，已保留原有进度。', 'error');
+    }
+  };
+  reader.onerror = () => {
+    showToast('读取文件失败，已保留原有进度。', 'error');
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function initGlobalControls() {
+  document.getElementById('btnCloseToast').addEventListener('click', hideToast);
+  document.getElementById('btnTopExportMd').addEventListener('click', handleExportMarkdown);
+  document.getElementById('btnExportMdBottom').addEventListener('click', handleExportMarkdown);
+  document.getElementById('btnTopExportJson').addEventListener('click', handleExportJson);
+  document.getElementById('btnExportJsonBottom').addEventListener('click', handleExportJson);
+
+  document.getElementById('fileImportBackupTop').addEventListener('change', (e) => handleImportJsonFile(e.target));
+  document.getElementById('fileImportBackupBottom').addEventListener('change', (e) => handleImportJsonFile(e.target));
+
+  document.getElementById('btnJumpRecommended').addEventListener('click', () => {
+    const startId = getRecommendedStartStage(progress.entryLevel);
+    const startOrder = MAIN_STAGES.find((s) => s.id === startId)?.order ?? 1;
+    const target = MAIN_STAGES.find((s) => s.order >= startOrder && !progress.passedStageIds.includes(s.id)) || MAIN_STAGES[MAIN_STAGES.length - 1];
+    progress.activeStageId = target.id;
+    progress = saveProgress(progress);
+    renderAll();
+    showToast(`已跳至推荐阶段：${target.title}`);
+  });
+
+  document.getElementById('btnSaveStuckNote').addEventListener('click', () => {
+    progress.stuckNote = document.getElementById('stuckNoteInput').value.trim();
+    progress = saveProgress(progress);
+    showToast('已保存当前卡点备忘，导出短报告时会自动带上。', 'ok');
+  });
+
+  document.getElementById('btnResetProgress').addEventListener('click', () => {
+    progress = saveProgress(createDefaultProgress(progress.entryLevel));
+    renderAll();
+    showToast('已清空本浏览器内的进度记录。');
+  });
+}
+
+initGlobalControls();
+renderElectives();
+renderAll();
