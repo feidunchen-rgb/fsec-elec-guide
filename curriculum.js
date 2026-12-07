@@ -411,6 +411,16 @@ export const MAIN_STAGES = [
         bvid: null,
         verified: true,
         durationNote: '图文资料，不是原 PPT 所指的视频；按需阅读。'
+      },
+      {
+        id: "res-can-dbc-simulink",
+        author: "Auto_汽车电子电控开发",
+        courseName: "睿创智能科技：DBC 转 Simulink 模型小工具",
+        episode: "已会读 DBC 再看模型生成流程，不替代字节序入门。",
+        url: "https://www.bilibili.com/video/BV1LXrPYEEwG/",
+        bvid: "BV1LXrPYEEwG",
+        verified: true,
+        durationNote: "7 分 34 秒；进阶选看，本站练习不依赖 Simulink。",
       }
     ],
     selfCheck: {
@@ -487,15 +497,14 @@ export const MAIN_STAGES = [
         durationNote: '已核 P9+P32 共 30 分钟。'
       },
       {
-        id: 'res-vcu-pending',
-        author: 'USC Formula Electric',
-        courseName: 'USC 车队 STM32 VCU 工程示例',
-        episode: '先做本站模拟实验，再看 USC 车队的公开 VCU 源码。',
-        url: 'https://github.com/SCFormulaElectric/vcu_stm32',
-        linkLabel: '打开 USC 车队开源示例',
-        bvid: null,
+        id: "res-vcu-pending",
+        author: "Fangio-Alonso",
+        courseName: "《FSEC 电控从入门到入土》 方程式赛车入门F1",
+        episode: "先看整车电控概览，再做本站 VCU 模拟实验。",
+        url: "https://www.bilibili.com/video/BV1Rm4y1Z7Sv/",
+        bvid: "BV1Rm4y1Z7Sv",
         verified: true,
-        durationNote: '代码参考，不是教学视频，也不是本队上车配置。'
+        durationNote: "55 分 18 秒；建议先看 15 分钟，按需继续。视频不作赛事规则依据。",
       }
     ],
     selfCheck: {
@@ -556,15 +565,14 @@ export const MAIN_STAGES = [
     labType: 'dash_log_lab',
     supportsLibSwitch: false,
     primaryResource: {
-      id: 'res-dash-pending',
-      author: '淘晶驰（厂商官方）',
-      courseName: '淘晶驰串口屏开发入门（仪表显示参考）',
-      episode: '先看厂商的串口屏开发流程，再用本页联调板体验 DBC 解码、显示和日志。',
-      url: 'https://www.tjc1688.com/contents/25/181.html',
-      linkLabel: '打开厂商串口屏入门图文',
-      bvid: null,
+      id: "res-dash-pending",
+      author: "淘晶驰串口屏",
+      courseName: "串口屏如何与 STM32 单片机连接",
+      episode: "先看串口屏连接，再做本站的仪表与日志联调。",
+      url: "https://www.bilibili.com/video/BV168411Z7Nd/",
+      bvid: "BV168411Z7Nd",
       verified: true,
-      durationNote: '图文资料，不是完整视频课程。'
+      durationNote: "2 分 46 秒；建议留 5 分钟看视频并核对串口连接。",
     },
     alternatives: [
       {
@@ -580,9 +588,9 @@ export const MAIN_STAGES = [
     ],
     gitSidecar: {
       title: '协作实操旁注：Git 防覆盖 + 全组共用同一份 DBC',
-      url: 'https://search.bilibili.com/all?keyword=Git%20%E6%95%99%E7%A8%8B%2030%E5%88%86%E9%92%9F%20%E9%80%9F%E6%88%90%20Gitee',
-      statusLabel: 'B 站搜索入口 · 选学',
-      durationNote: '这是搜索入口，不是指定视频；第一次联调时按需看提交、拉取和冲突处理。',
+      url: 'https://www.bilibili.com/video/BV1pX4y1S7Dq/',
+      statusLabel: '打开 B 站 Git 入门教程 · 选学',
+      durationNote: '《30分钟弄懂所有工作Git必备操作 / Git 入门教程》｜高低肩真的难受｜29 分 40 秒；第一次联调前按需看提交、拉取和冲突处理。',
       checklist: [
         'VCU、仪表、数据采集、上位机全组维护唯一一份整车 .dbc 与对应的 can_protocol.h 头文件',
         '修改某个 CAN ID 或信号 Scale/字节序前，先 git pull 同步最新协议分支再提交，防止把队友代码覆盖',
