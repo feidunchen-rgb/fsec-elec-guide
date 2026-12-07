@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FSEC 电控系统组新手学习站（纯前端静态版）</title>
+  <title>FSEC 电控系统组学习工作台</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,18 +12,11 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">FSEC</span>
         <div>
-          <h1 class="brand-title">FSEC 电控系统组新手学习站</h1>
-          <p class="brand-sub">单路线主推 · 纯静态无后端 · 浏览器本地存档</p>
+          <h1 class="brand-title">FSEC 电控系统组学习工作台</h1>
+          <p class="brand-sub">纯静态无后端 · 浏览器本地存档</p>
         </div>
       </div>
-
-      <nav class="topbar-actions" aria-label="快捷工具">
-        <span class="offline-pill">纯静态离线可用</span>
-        <button type="button" id="btnTopExportMd" class="btn btn-outline btn-sm">导出短报告 (.md)</button>
-        <button type="button" id="btnTopExportJson" class="btn btn-ghost btn-sm">备份 JSON</button>
-        <label for="fileImportBackupTop" class="btn btn-ghost btn-sm file-btn">恢复 JSON</label>
-        <input id="fileImportBackupTop" type="file" accept="application/json,.json" class="sr-only" />
-      </nav>
+      <span class="offline-pill">纯静态离线可用</span>
     </div>
   </header>
 
@@ -32,98 +25,134 @@
     <button type="button" id="btnCloseToast" class="btn btn-xs btn-ghost">关闭</button>
   </div>
 
-  <main class="container">
-    <!-- 一页简短使用说明（可折叠） -->
-    <details id="usageGuideDetails" class="usage-guide">
-      <summary>一页使用说明（点击展开 / 收起）</summary>
-      <div class="usage-body">
-        <p><strong>1. 只推一条电控主线：</strong>首页按 5 个阶段顺着学（C 入门 → STM32 → CAN + DBC → FreeRTOS + VCU → 仪表 + 采集），选修课统一折叠在主线下面，不卡主线进度。</p>
-        <p><strong>2. 选起点不重复刷：</strong>先点你的当前基础（「从零开始 / 会 C / 会 STM32」），系统自动推荐起步阶段，也可随时手动点任意阶段切换。</p>
-        <p><strong>3. 「已学」与「自检通过」分开记录：</strong>点开视频不自动标已学；看完内容与实验后点「标记已学」，再做完每阶段一次离线自检（含错题解析），通过才记为「已通过」。</p>
-        <p><strong>4. 本地保存与交作业：</strong>全部进度只保存在当前浏览器（无登录/无服务器/无 AI），换设备前请点「备份 JSON」；点「导出短报告 (.md)」即可直接发给带教者。</p>
-      </div>
+  <!-- 手机端折叠导航抽屉（<=960px 显示，默认收起） -->
+  <div class="mobile-only-bar">
+    <details id="mobileNavDrawer" class="mobile-drawer">
+      <summary>☰ 学习路线与练习入口（点击展开）</summary>
+      <div id="mobileRailSlot" class="mobile-rail-slot"></div>
     </details>
+  </div>
 
-    <!-- 入口选择与总览进度 -->
-    <section class="hero-card" aria-label="入口起点与当前进度">
-      <div class="hero-top">
-        <div>
-          <div class="eyebrow">第一步：选基础入口（决定推荐起步位置，可随时手动改）</div>
-          <div id="entryPickerGroup" class="entry-group" role="group" aria-label="基础入口选择"></div>
-          <p id="entrySummaryText" class="entry-summary"></p>
+  <!-- 桌面三栏主体：左侧导航 18% | 中间学习主区 60% | 右侧进度 22% -->
+  <div class="workbench-shell">
+    <aside class="left-rail" id="desktopLeftRail" aria-label="学习导航">
+      <div id="leftRailContent" class="rail-stack">
+        <div class="rail-group">
+          <div class="rail-heading">学习路线</div>
+          <button type="button" class="rail-link" id="btnOverviewFolders">文件夹总览（收起详情）</button>
+          <div id="railStageList" class="rail-sublist"></div>
         </div>
-        <div class="stats-box">
-          <div class="stat-item">
-            <span class="stat-num" id="statLearned">0 / 5</span>
-            <span class="stat-label">已标已学</span>
+
+        <div class="rail-group">
+          <div class="rail-heading">交互练习</div>
+          <button type="button" class="rail-link" data-jump-lab="stage-1-c">C 语言 WASM 沙箱</button>
+          <button type="button" class="rail-link" data-jump-lab="stage-3-can-dbc">CAN + DBC 帧解析</button>
+          <button type="button" class="rail-link" data-jump-lab="stage-4-vcu">FreeRTOS + VCU 模拟</button>
+          <button type="button" class="rail-link" data-jump-lab="stage-5-dash-log">仪表 + 日志联调</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中间学习主区（始终最宽 60%）：顶部横向继续学习区 -> 5阶段文件夹 -> 展开详情 -> 选修折叠 -->
+    <main class="center-workbench" aria-label="学习主区">
+      <!-- 顶部一条紧凑的「继续学习」横向任务区 -->
+      <section class="task-strip" aria-label="当前任务与继续学习">
+        <div class="task-strip-info">
+          <div class="task-strip-top">
+            <span class="task-eyebrow">当前任务</span>
+            <div id="entryPickerGroup" class="entry-group" role="group" aria-label="基础起点"></div>
           </div>
-          <div class="stat-item stat-pass">
-            <span class="stat-num" id="statPassed">0 / 5</span>
-            <span class="stat-label">自检通过</span>
+          <h2 id="taskStripStageTitle" class="task-strip-title">加载中…</h2>
+          <p id="taskStripDesc" class="task-strip-desc">加载中…</p>
+        </div>
+        <div class="task-strip-cta">
+          <button type="button" id="btnContinueStudy" class="btn btn-primary btn-continue">继续学习</button>
+        </div>
+      </section>
+
+      <!-- 主体：5 个阶段文件夹卡片 -->
+      <section aria-label="FSEC 电控主线 5 阶段文件夹">
+        <div class="section-head">
+          <h2>电控主线课程（5 阶段文件夹）</h2>
+          <span class="muted-small">点文件夹展开课程链接、实验与自检</span>
+        </div>
+        <div id="folderGrid" class="folder-grid"></div>
+      </section>
+
+      <!-- 展开的阶段详情（默认收起） -->
+      <section id="stageDetailSection" class="stage-detail-section hidden" aria-label="展开的阶段详情"></section>
+
+      <!-- 选修折叠区 -->
+      <section aria-label="选修拓展资源">
+        <details id="electivesDetails" class="electives-box">
+          <summary>
+            <span>选修与跨方向参考（默认折叠 · 不作主线通关条件）</span>
+            <span class="muted-small">电机 FOC / PCB / 视觉 / Simulink / CAD</span>
+          </summary>
+          <div id="electivesContent" class="electives-content"></div>
+        </details>
+      </section>
+    </main>
+
+    <!-- 右侧窄进度面板（22%）：只放进度、待复习和下一步 -->
+    <aside class="right-rail" aria-label="学习进度与下一步">
+      <div class="progress-panel">
+        <div class="panel-block">
+          <div class="panel-heading">主线进度</div>
+          <div class="progress-summary-line">
+            <strong id="rightProgressRatio">0 / 5 已完成</strong>
+            <span class="muted-small" id="rightLearnedRatio">已标已学 0 / 5</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="rightProgressFill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-heading">待复习知识点</div>
+          <ul id="rightReviewList" class="review-list">
+            <li class="muted-small">暂无待复习项</li>
+          </ul>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-heading">下一步</div>
+          <p id="rightNextText" class="panel-next-text">加载中…</p>
+          <div class="blocker-compact">
+            <label for="stuckNoteInput" class="muted-small">卡点备忘（写入短报告）：</label>
+            <div class="blocker-row-compact">
+              <input id="stuckNoteInput" type="text" maxlength="200" placeholder="选填卡点..." />
+              <button type="button" id="btnSaveStuckNote" class="btn btn-outline btn-xs">保存</button>
+            </div>
           </div>
         </div>
       </div>
+    </aside>
+  </div>
 
-      <div class="hero-next-row">
-        <div>
-          <span class="next-label">推荐下一步：</span>
-          <span id="heroNextText" class="next-text">加载中…</span>
-        </div>
-        <div class="hero-actions">
-          <button type="button" id="btnJumpRecommended" class="btn btn-primary btn-sm">跳到推荐阶段</button>
-          <button type="button" id="btnResetProgress" class="btn btn-danger-ghost btn-sm">清空本地进度</button>
-        </div>
+  <!-- 底部一条简洁的资料与报告入口 -->
+  <section class="bottom-bar" aria-label="资料与报告导出入口">
+    <div class="bottom-bar-inner">
+      <div class="bottom-docs">
+        <details class="bottom-usage-details">
+          <summary>使用说明</summary>
+          <p>1. 先在顶部选起点（从零开始 / 会 C / 会 STM32），点「继续学习」或任意文件夹展开课程与实验。2. 「标记已学」与「自检通过」分开保存在当前浏览器。3. 交作业点右侧「导出短报告 (.md)」，换设备前点「备份 JSON」。</p>
+        </details>
+        <a class="bottom-link" href="./使用说明.md" target="_blank" rel="noopener noreferrer">完整一页说明</a>
+        <a class="bottom-link" href="./THIRD-PARTY-LICENSES.txt" target="_blank" rel="noopener noreferrer">开源许可与署名</a>
       </div>
-
-      <div class="blocker-row">
-        <label for="stuckNoteInput" class="blocker-label">当前卡点备忘（选填，会写入短报告发给带教）：</label>
-        <div class="blocker-input-wrap">
-          <input id="stuckNoteInput" type="text" maxlength="200" placeholder="例如：对 Motorola 大端字节序缩放还没算顺 / ADC+DMA 触发时机卡住" />
-          <button type="button" id="btnSaveStuckNote" class="btn btn-outline btn-xs">保存备忘</button>
-        </div>
+      <div class="bottom-actions">
+        <button type="button" id="btnExportMd" class="btn btn-outline btn-sm">导出短报告 (.md)</button>
+        <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">备份 JSON</button>
+        <label for="fileImportBackup" class="btn btn-outline btn-sm file-btn">恢复 JSON</label>
+        <input id="fileImportBackup" type="file" accept="application/json,.json" class="sr-only" />
+        <button type="button" id="btnResetProgress" class="btn btn-danger-ghost btn-sm">清空进度</button>
       </div>
-    </section>
-
-    <!-- 5 阶段路线条 -->
-    <section class="stepper-section" aria-label="FSEC 电控 5 阶段主线导航">
-      <div class="section-head">
-        <h2>第二步：FSEC 电控主线（5 阶段 · 可手动切换）</h2>
-        <span class="muted-small">每阶段只主推 1 套资源，备选默认折叠</span>
-      </div>
-      <div id="stageStepper" class="stage-stepper"></div>
-    </section>
-
-    <!-- 当前展开的阶段卡片 + 网页交互实验 + 离线自检 -->
-    <section id="stageDetailSection" class="stage-detail-section" aria-label="当前阶段详情"></section>
-
-    <!-- 选修折叠区：放在主线下面，不作为主线通关条件 -->
-    <section class="electives-section" aria-label="选修拓展资源">
-      <details id="electivesDetails" class="electives-box">
-        <summary>
-          <span>选修与跨方向参考（默认折叠 · 均不作为电控主线通关条件）</span>
-          <span class="muted-small">电机 FOC / PCB 硬件 / 视觉 / Simulink / CAD / 小车</span>
-        </summary>
-        <div id="electivesContent" class="electives-content"></div>
-      </details>
-    </section>
-
-    <!-- 底部数据备份、恢复与短报告操作区 -->
-    <section class="backup-card" aria-label="本地备份与报告导出">
-      <div class="backup-info">
-        <h3>本地存档管理（仅保存在当前浏览器）</h3>
-        <p class="muted-small">不依赖任何后端或云账号；导入损坏或不合法的 JSON 文件时会自动拦截并保留现有进度。</p>
-      </div>
-      <div class="backup-actions">
-        <button type="button" id="btnExportMdBottom" class="btn btn-primary">下载学习短报告 (.md)</button>
-        <button type="button" id="btnExportJsonBottom" class="btn btn-outline">导出进度备份 (.json)</button>
-        <label for="fileImportBackupBottom" class="btn btn-outline file-btn">从 JSON 备份恢复</label>
-        <input id="fileImportBackupBottom" type="file" accept="application/json,.json" class="sr-only" />
-      </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
   <footer class="footer">
-    <p>FSEC 电控系统组新手学习站 V2（纯前端静态托管版） · 无登录 · 无 AI API Key · 无服务端写入 · 本站仿真实验仅供教学，不上实车 · <a href="./THIRD-PARTY-LICENSES.txt" target="_blank" rel="noopener noreferrer">开源许可与署名</a></p>
+    <p>FSEC 电控系统组新手学习站 V2 · 纯静态无后端 · 仿真实验仅供教学，不上实车</p>
   </footer>
 
   <script type="module" src="./app.js"></script>
