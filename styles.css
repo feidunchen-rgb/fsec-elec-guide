@@ -1403,3 +1403,74 @@ body{background:radial-gradient(ellipse at 72% 0,#233349 0,transparent 48rem),va
 @media (prefers-reduced-motion:reduce){
   .task-strip::after{animation:none;background-position:0 0,0 0}
 }
+
+
+/* Reading surfaces: slate layers bridge the dashboard and course content. */
+.course-board,.stage-card,.bottom-bar-inner,.electives-box{
+  --text:#e7edf6;
+  --muted:#b4c4d7;
+  --surface:#1d2a3a;
+  --surface-muted:#253449;
+  --border:#3b4d62;
+  --primary:#9ce3cd;
+  --primary-hover:#b4f4df;
+  --folder-idle-bg:#223044;
+  --folder-idle-border:#3a4c61;
+  --folder-active-bg:#30463f;
+  --folder-active-text:#d9f5b0;
+  color:var(--text);
+  background:linear-gradient(151deg,#233247,#1b2839 54%,#182434);
+  border-color:#3a4c61;
+  box-shadow:inset 0 1px 0 #a7c6e016,0 10px 24px #070e191a;
+  color-scheme:dark;
+}
+.course-board,.stage-card{
+  background:radial-gradient(ellipse at top right,#39546a38,transparent 48%),linear-gradient(151deg,#233247,#1b2839 54%,#182434);
+}
+.course-board .section-head h2,.stage-card-head h3,.stage-card .quiz-box h4,
+.stage-card .lab-head h4,.stage-card .resource-title,.folder-card .folder-title{color:#f5f8ff}
+.course-board .section-head{
+  border-bottom:1px solid #9dbad32b;
+  padding-bottom:10px;
+}
+.stage-card-head{border-bottom-color:#a2bfd737}
+.folder-card{
+  background:#223044;border-color:#3b4e65;box-shadow:inset 0 1px 0 #a4c3dc12;
+}
+.folder-card:hover,.folder-card:focus-visible{background:#293b50;border-color:#76ab9e}
+.folder-card.is-current{
+  background:linear-gradient(140deg,#2c443f,#223441 85%);
+  border-color:#567a66;box-shadow:inset 0 2px #a8db7a;
+}
+.folder-card.is-current .folder-title{color:#f1ffdb}
+.folder-card.is-current .folder-desc{color:#d4e6db}
+.folder-card.is-current .folder-quiz-mini{color:#caf09e}
+.course-index{color:#afdbc9}
+.course-number{background:#30495a;color:#d5efea}
+.folder-current-tag{background:#c5ee99;color:#203426}
+.center-workbench :focus-visible,.bottom-bar :focus-visible{outline-color:#b9f791}
+.stage-card .resource-box{background:#223448;border-color:#495f76}
+.stage-card .meta-item.full{background:#213932;border-color:#4c7060}
+.stage-card .quiz-box{background:#1c2a3b}
+.stage-card .quiz-details{background:#1b2838;border-color:#4b5e73}
+.stage-card .quiz-fill-input,.stage-card #canHexInput{
+  color:#edf4ff;background:#152233;border:1px solid #61748a;border-radius:7px;
+}
+.stage-card .quiz-fill-input::placeholder{color:#aebed0}
+.stage-card .waveform-card{
+  background:#eff4f8;color:#203346;border-color:#91a4b7;
+}
+.stage-card .waveform-card .muted-small{color:#344b62}
+.stage-card .data-table th{background:#2f435b;color:#f1f6fd}
+.stage-card .safety-banner,.stage-card .asset-alert,
+.stage-card .quiz-feedback,.stage-card .quiz-summary,.stage-card .badge,.course-board .badge{
+  color-scheme:light;
+}
+.stage-card .btn-primary,.bottom-bar .btn-primary{color:#182d23;background:#b8ea88}
+.stage-card .btn-primary:hover,.bottom-bar .btn-primary:hover{background:#d1f9a9}
+.stage-card a:not(.btn),.electives-box a:not(.btn){color:#a6e8d2}
+.stage-card .btn-teal{background:#246a60}
+.stage-card .sim-panel span[style*="#b91c1c"]{color:#ffacae!important}
+.stage-card .gauge-val[style*="#15803d"]{color:#a8e3b0!important}
+
+.bottom-bar .btn-danger-ghost{color:#ffb2b9;border-color:#ad6878}
