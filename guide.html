@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用说明 · FSEC 电控系统组学习工作台</title>
+<style>
+:root{color-scheme:light;--bg:#eef5f8;--paper:#fff;--text:#12303c;--muted:#435d69;--line:#cbdce3;--link:#085981;--brand:#086a65}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:760px;margin:auto;padding:clamp(16px,4vw,40px)}
+article{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,30px)}
+a{color:var(--link);text-underline-offset:3px}a:focus-visible{outline:2px solid var(--link);outline-offset:4px}
+.eyebrow{margin:0;color:var(--brand);font-weight:700;font-size:.84rem}
+h1{font-size:clamp(1.65rem,5vw,2.35rem);line-height:1.25;margin:.35rem 0}h2{font-size:1.12rem;margin:1.2rem 0 .4rem}
+p{margin:.35rem 0}.lede,.date{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.85rem 0}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:.45rem 1rem;padding:.55rem 0;border-top:1px solid var(--line)}
+dt{font-weight:700}dd{margin:0;overflow-wrap:anywhere}ul{margin:.35rem 0;padding-left:1.25rem}li+li{margin-top:.25rem}
+@media(max-width:520px){dl div{grid-template-columns:1fr;gap:.05rem}}
+</style>
+</head>
+<body>
+<main>
+<a href="./">← 返回学习站</a>
+<article>
+<header><p class="eyebrow">FSEC 电控系统组学习工作台 · V2</p><h1>使用说明</h1><p class="lede">面向电控组自学：按 C → STM32 → CAN/DBC → VCU → 仪表与日志推进。不需要登录。</p></header>
+<nav aria-label="说明目录"><a href="#features">功能速查</a><a href="#updates">最近更新</a></nav>
+<section id="features"><h2>功能速查</h2><dl>
+<div><dt>选起点 / 继续学习</dt><dd>选「从零开始」「会 C」或「会 STM32」，再点阶段卡或「继续学习」。</dd></div>
+<div><dt>视频 / 交互练习</dt><dd>按章节选教程，做 C 编译、CAN 帧解析、VCU 模拟或仪表日志练习。</dd></div>
+<div><dt>标记已学 / 阶段自检</dt><dd>学完可标记已学；自检提交后才显示逐题对错，解析可展开或收起。</dd></div>
+<div><dt>导出短报告</dt><dd>下载 Markdown 学习小结，可交给带教查看。</dd></div>
+<div><dt>备份 JSON / 导入备份</dt><dd>进度只保存在当前浏览器。换设备或清除浏览器数据前先备份，换过去再导入。</dd></div>
+</dl></section>
+<section id="updates"><h2>最近更新</h2><p class="date"><time datetime="2026-12-08">2026 年 12 月 8 日</time></p><ul>
+<li>新增站内使用说明，可直接分享链接。</li>
+<li>运行 C 代码不会清空未交卷答案；选项有高亮，漏答会提示。</li>
+</ul></section>
+</article>
+</main>
+</body>
+</html>
