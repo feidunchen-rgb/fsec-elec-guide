@@ -84,6 +84,9 @@ const cRunner = new CRunnerClient({ timeoutMs: 3000 });
 const simBus = createSharedSimBus();
 
 let cCodeDraft = C_PRESETS[0].code;
+const quizDrafts = new Map(); // Same-tab drafts; not exported or counted as completed.
+let cRunId = 0;
+let cRunning = false;
 let cLastOutput = { status: '未运行（可直接点「运行代码」，资源加载失败也不阻断主线）', stdout: '', stderr: '', assetError: false };
 let stm32AdcRaw = 2048;
 const canLabState = {
@@ -259,14 +262,32 @@ function renderResourceBlock(res, isPrimary) {
   </div>`;
 }
 
+function paintCOutput() {
+  const run = document.getElementById('btnRunC');
+  const status = document.getElementById('cRunStatus');
+  const out = document.getElementById('cTerminalOut');
+  const banner = document.getElementById('cAssetErrorBanner');
+  if (!run || !status || !out || !banner) return;
+  run.disabled = cRunning;
+  run.setAttribute('aria-busy', String(cRunning));
+  status.textContent = cLastOutput.status;
+  banner.classList.toggle('hidden', !cLastOutput.assetError);
+  banner.textContent = cLastOutput.assetError ? cLastOutput.stderr : '';
+  out.textContent = cLastOutput.stdout || '（标准输出 stdout 将显示在这里）';
+  if (cLastOutput.stderr && !cLastOutput.assetError) {
+    const err = document.createElement('div');
+    err.className = 'terminal-err';
+    err.textContent = cLastOutput.stderr;
+    out.append(err);
+  }
+}
+
 function renderStageLabHtml(stage) {
   if (stage.labType === 'c_sandbox') {
     const presetButtons = C_PRESETS.map(
       (p) => `<button type="button" class="btn btn-outline btn-xs" data-c-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`
     ).join('');
-    const assetBanner = cLastOutput.assetError
-      ? `<div id="cAssetErrorBanner" class="asset-alert">${escapeHtml(cLastOutput.stderr)}</div>`
-      : '';
+    const assetBanner = `<div id="cAssetErrorBanner" class="asset-alert${cLastOutput.assetError ? '' : ' hidden'}" role="status">${escapeHtml(cLastOutput.assetError ? cLastOutput.stderr : '')}</div>`;
 
     return `<div class="lab-box">
       <div class="lab-head">
@@ -279,7 +300,7 @@ function renderStageLabHtml(stage) {
       <div class="lab-toolbar">
         <button type="button" id="btnRunC" class="btn btn-primary btn-sm">编译并运行 C 代码</button>
         <button type="button" id="btnStopC" class="btn btn-outline btn-sm">强停 Worker</button>
-        <span id="cRunStatus" class="muted-small">${escapeHtml(cLastOutput.status)}</span>
+        <span id="cRunStatus" class="muted-small" role="status">${escapeHtml(cLastOutput.status)}</span>
       </div>
       <div class="terminal-out" id="cTerminalOut">${escapeHtml(cLastOutput.stdout || '（标准输出 stdout 将显示在这里）')}${
         cLastOutput.stderr && !cLastOutput.assetError ? `<div class="terminal-err">${escapeHtml(cLastOutput.stderr)}</div>` : ''
@@ -643,6 +664,7 @@ function renderStageDetailPanel() {
     <h4>阶段自检（每阶段最多一次检查 · 离线本地判分 · 与「已学」分开记录）</h4>
     <p class="muted-small quiz-intro">支持单选、多选与固定答案题，共 ${stage.selfCheck.questions.length} 题。未交卷不显示对错与解析；交卷后可展开「答案解析」与「相关知识点」，重新答题时自动隐藏旧判分。</p>
     <form id="stageQuizForm">
+      <p id="quizDraftStatus" class="muted-small quiz-draft-status" role="status"></p>
       ${stage.selfCheck.questions
         .map(
           (q, qi) => `<div class="quiz-q" data-qid="${escapeHtml(q.id)}">
@@ -745,15 +767,32 @@ function bindStageEvents(stage) {
         }
       });
     });
+    paintCOutput();
     document.getElementById('btnRunC')?.addEventListener('click', async () => {
+      if (cRunning) return;
+      const id = ++cRunId;
       const code = editor ? editor.value : cCodeDraft;
       cCodeDraft = code;
-      const statusEl = document.getElementById('cRunStatus');
-      if (statusEl) statusEl.textContent = '准备静态编译器...';
-      const result = await cRunner.run(code, {
-        onStatus(s) { if (statusEl) statusEl.textContent = s.message || '编译中...'; },
-        onProgress(pct) { if (statusEl && Number.isFinite(pct)) statusEl.textContent = `加载静态编译包 ${Math.round(pct)}%...`; }
-      });
+      cRunning = true;
+      const showStatus = text => {
+        if (id !== cRunId) return;
+        cLastOutput.status = text;
+        const el = document.getElementById('cRunStatus');
+        if (el) el.textContent = text;
+      };
+      cLastOutput = {status:'准备静态编译器…',stdout:'',stderr:'',assetError:false};
+      paintCOutput();
+      let result;
+      try {
+        result = await cRunner.run(code, {
+          onStatus(s) { showStatus(s.message || '编译中…'); },
+          onProgress(pct) { if (Number.isFinite(pct)) showStatus('加载静态编译包 '+Math.round(pct)+'%…'); }
+        });
+      } catch (err) {
+        result = {ok:false,exitCode:'error',stderr:err.message||'无法运行 C 沙箱。'};
+      }
+      if (id !== cRunId) return;
+      cRunning = false;
       cLastOutput = {
         status: result.assetError
           ? '静态编译资源加载失败（不影响主线学课与自检）'
@@ -764,12 +803,15 @@ function bindStageEvents(stage) {
         stderr: result.stderr || '',
         assetError: Boolean(result.assetError)
       };
-      renderStageDetailPanel();
+      paintCOutput();
     });
     document.getElementById('btnStopC')?.addEventListener('click', () => {
+      if(!cRunning) return;
+      cRunId++;
+      cRunning = false;
       cRunner.abort('已手动停止 C 编译运行 Worker');
       cLastOutput = { status: '已手动中止', stdout: '', stderr: '', assetError: false };
-      renderStageDetailPanel();
+      paintCOutput();
     });
   }
 
@@ -854,17 +896,50 @@ function bindStageEvents(stage) {
     }
   };
 
-  quizForm?.addEventListener('input', clearQuizGradingDisplay);
-  quizForm?.addEventListener('change', clearQuizGradingDisplay);
+  const statusEl = document.getElementById('quizDraftStatus');
+  const rows = [...quizForm.querySelectorAll('.quiz-q')];
+  const draft = quizDrafts.get(stage.id) || new Map();
+  for (const row of rows) {
+    const saved = draft.get(row.dataset.qid);
+    for (const el of row.querySelectorAll('input')) {
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = Array.isArray(saved) && saved.includes(el.value);
+      else if (typeof saved === 'string') el.value = saved;
+    }
+  }
+  function updateDraft(message = '') {
+    const unanswered = [];
+    rows.forEach((row,index) => {
+      const text = row.querySelector('input[type=text]');
+      const chosen = [...row.querySelectorAll('input:checked')].map(el=>el.value);
+      const answered = text ? Boolean(text.value.trim()) : chosen.length > 0;
+      if(!answered) unanswered.push(index+1);
+      draft.set(row.dataset.qid,text ? text.value : chosen);
+      row.querySelectorAll('.quiz-opt').forEach(el=>el.classList.toggle('selected',Boolean(el.querySelector('input:checked'))));
+    });
+    quizDrafts.set(stage.id,draft);
+    statusEl.textContent = '已答 '+(rows.length-unanswered.length)+'/'+rows.length+' 题'+(message?' · '+message:'');
+    return unanswered;
+  }
+  const onQuizChange = () => {clearQuizGradingDisplay();updateDraft();};
+  updateDraft();
+  quizForm.addEventListener('input',onQuizChange);
+  quizForm.addEventListener('change',onQuizChange);
 
   document.getElementById('btnResetQuizAnswers')?.addEventListener('click', () => {
-    quizForm?.reset();
+    quizForm.reset();
     clearQuizGradingDisplay();
+    updateDraft();
     showToast('已清空本题区作答并隐藏旧判分，可重新答题。');
   });
 
   quizForm?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const missing = updateDraft();
+    if (missing.length) {
+      updateDraft('第 '+missing.join('、')+' 题还没答，选完或填完再交卷。');
+      rows[missing[0]-1]?.querySelector('input')?.focus();
+      return;
+    }
     const qs = stage.selfCheck.questions;
     let score = 0;
     const wrongItems = [];
@@ -1049,6 +1124,7 @@ function initGlobalControls() {
   document.getElementById('fileImportBackup').addEventListener('change', (e) => handleImportJsonFile(e.target));
 
   document.getElementById('btnResetProgress').addEventListener('click', () => {
+    quizDrafts.clear();
     progress = saveProgress(createDefaultProgress(progress.entryLevel));
     navigateToOverview();
     showToast('已清空本浏览器内的进度记录。');

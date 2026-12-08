@@ -1474,3 +1474,9 @@ body{background:radial-gradient(ellipse at 72% 0,#233349 0,transparent 48rem),va
 .stage-card .gauge-val[style*="#15803d"]{color:#a8e3b0!important}
 
 .bottom-bar .btn-danger-ghost{color:#ffb2b9;border-color:#ad6878}
+
+/* Visible selected state for radio and checkbox rows. */
+.quiz-opt {min-height:40px;align-items:center;box-sizing:border-box;}
+.quiz-opt.selected {background:#d9edff;color:#142e43;outline:1px solid #3485bd;box-shadow:inset 3px 0 #3485bd;}
+.quiz-opt:focus-within {outline:2px solid #3485bd;outline-offset:1px;}
+.quiz-draft-status {margin:.45rem 0 .65rem;font-weight:650;overflow-wrap:anywhere;}
