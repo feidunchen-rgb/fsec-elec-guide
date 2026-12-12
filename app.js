@@ -240,12 +240,36 @@ function renderFolderGrid() {
   });
 }
 
+function renderBilibiliLink(rawUrl, label, buttonClass) {
+  let url;
+  try { url = new URL(rawUrl); } catch { return ''; }
+  if (url.protocol !== 'https:' || !['www.bilibili.com', 'm.bilibili.com', 'b23.tv', 'search.bilibili.com'].includes(url.hostname) || url.username || url.password) return '';
+  const href = escapeHtml(url.href);
+  return `<div class="course-link-actions">
+    <a class="${buttonClass}" href="${href}" data-bilibili-link>${escapeHtml(label)}</a>
+    <details class="course-link-copy"><summary>复制链接</summary>
+      <label>视频网址 <input type="url" readonly value="${href}"></label>
+      <button type="button" class="btn btn-outline btn-xs" data-copy-bilibili>复制</button>
+      <span class="muted-small" role="status"></span>
+    </details>
+  </div>`;
+}
+
+function setBilibiliLinkTargets(root = document) {
+  const sameTab = /MicroMessenger|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || window.matchMedia('(any-pointer: coarse), (max-width: 720px)').matches;
+  root.querySelectorAll('a[data-bilibili-link]').forEach((link) => {
+    link.target = sameTab ? '_self' : '_blank';
+    link.rel = 'noopener noreferrer';
+  });
+}
+
 function renderResourceBlock(res, isPrimary) {
   const titleBadge = isPrimary
     ? '<span class="badge badge-rec">主推 1 套</span>'
     : '<span class="badge">备选 / 补充</span>';
   const linkArea = res.verified && res.url
-    ? `<a class="btn btn-teal btn-sm" href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer">打开 B 站课程（${escapeHtml(res.bvid || '外链')}）</a>`
+    ? renderBilibiliLink(res.url, `打开 B 站课程（${res.bvid || '外链'}）`, 'btn btn-teal btn-sm')
     : `<span class="badge badge-failed">待补直达链接（不冒充直达）</span>`;
 
   return `<div class="${isPrimary ? 'resource-box' : 'alt-item'}">
@@ -1031,8 +1055,8 @@ function renderElectives() {
             <strong>${escapeHtml(item.title)}</strong> <span class="muted-small">（${escapeHtml(item.author)}）</span><br>
             <span class="muted-small">${escapeHtml(item.durationNote)}</span>
             <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
-              ${item.url ? `<a class="btn btn-outline btn-xs" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">打开 B 站参考课</a>` : ''}
-              ${item.altUrl ? `<a class="btn btn-outline btn-xs" href="${escapeHtml(item.altUrl)}" target="_blank" rel="noopener noreferrer">打开并列参考课</a>` : ''}
+              ${item.url ? renderBilibiliLink(item.url, '打开 B 站参考课', 'btn btn-outline btn-xs') : ''}
+              ${item.altUrl ? renderBilibiliLink(item.altUrl, '打开并列参考课', 'btn btn-outline btn-xs') : ''}
             </div>
           </div>`
         )
@@ -1042,6 +1066,7 @@ function renderElectives() {
 }
 
 function renderAll() {
+  queueMicrotask(setBilibiliLinkTargets);
   renderRailsAndTaskStrip();
   renderFolderGrid();
   renderStageDetailPanel();
@@ -1136,9 +1161,25 @@ function initGlobalControls() {
     showToast('已保存当前卡点备忘，导出短报告时会自动带上。', 'ok');
   });
 
-  window.addEventListener('resize', syncResponsiveRailPlacement);
+  window.addEventListener('resize', () => { syncResponsiveRailPlacement(); setBilibiliLinkTargets(); });
   syncResponsiveRailPlacement();
 }
+
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-copy-bilibili]');
+  if (!button) return;
+  const copy = button.closest('details');
+  const field = copy.querySelector('input');
+  const status = copy.querySelector('[role="status"]');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    status.textContent = '已复制，可粘贴到系统浏览器。';
+  } catch {
+    field.focus();
+    field.select();
+    status.textContent = '请长按网址复制，再到系统浏览器打开。';
+  }
+});
 
 syncViewFromLocation(false);
 initGlobalControls();
