@@ -168,6 +168,76 @@ function renderRefBlock(label, refs, notePrefix) {
   return box;
 }
 
+function taskChecklistMarkdown(card) {
+  const plain = (value, fallback = '待确认') => {
+    const s = typeof value === 'string' ? value.trim().replace(/[\r\n]+/g, ' ') : '';
+    return s ? s.replace(/[\\\x60*_[\]<>#]/g, c => '\\' + c) : fallback;
+  };
+  const out = [
+    '# ' + plain(card.taskName, '任务清单'), '',
+    '- 难度：' + plain(card.difficulty),
+    '- 截止时间（北京时间）：' + plain(card.deadline),
+    '- 预估用时：' + plain(card.estimatedTime),
+    '- 材料成本：' + plain(card.materialCost),
+  ];
+  const addList = (heading, items, prefix) => {
+    out.push('', heading, '');
+    const clean = Array.isArray(items) ? items.filter(s => typeof s === 'string' && s.trim()) : [];
+    out.push(...(clean.length ? clean.map(s => prefix + plain(s)) : ['- 待确认']));
+  };
+  addList('## 做什么', card.whatToDo, '- [ ] ');
+  if (card.necessaryKnowledge?.length) addList('### 必要知识点', card.necessaryKnowledge, '- ');
+  if (card.learnOnDemand?.length) addList('### 用到再补', card.learnOnDemand, '- ');
+  if (card.selfTestScenarios?.length) addList('### 自测情形', card.selfTestScenarios, '- [ ] ');
+  if (card.safetyNote) out.push('', '> ' + plain(card.safetyNote));
+  out.push('', '## 参考资料', '');
+  const hw = card.hwRefDoc;
+  if (hw && isSafeHwRefUrl(hw.url)) {
+    const url = new URL(hw.url.trim(), document.baseURI);
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      out.push('- ' + plain(hw.title, '硬件参考') + '：<' + url.href + '>');
+      if (hw.scopeNote) out.push('  - ' + plain(hw.scopeNote));
+    }
+  }
+  for (const [heading, refs] of [['开源项目 / 公开文档', card.openSourceRefs], ['建议视频', card.videoRefs]]) {
+    out.push('', '### ' + heading);
+    for (const ref of (Array.isArray(refs) ? refs : [])) {
+      if (!ref || typeof ref !== 'object') continue;
+      let line = '- ' + plain(ref.title);
+      if (isSafeExternalUrl(ref.url)) {
+        try { line += '：<' + new URL(ref.url.trim()).href + '>'; } catch {}
+      }
+      if (ref.partToRef || ref.segment) line += '（' + plain(ref.partToRef || ref.segment) + '）';
+      out.push(line);
+    }
+    if (!Array.isArray(refs) || !refs.length) out.push('- 待确认');
+  }
+  addList('## 怎样算通过', card.acceptance, '- [ ] ');
+  const checklist = card.submissionChecklist;
+  out.push('', '## 做完交什么', '', '- 提交地点 / 方式：' + plain(checklist?.submitLocation));
+  const items = Array.isArray(checklist?.items) ? checklist.items : [];
+  if (!items.length) out.push('- 待确认');
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    out.push('- [ ] ' + plain(item.stage, '交付阶段待确认') + '：' + plain(item.files));
+    out.push('  - 至少证明：' + plain(item.proves));
+  }
+  return out.join('\n') + '\n';
+}
+
+function downloadTaskChecklist(card) {
+  const blob = new Blob([taskChecklistMarkdown(card)], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = el('a', '');
+  link.href = url;
+  link.download = 'V2-任务清单.md';
+  document.body.appendChild(link);
+  try { link.click(); } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+}
+
 function buildCardElement(card, onExitAndClear) {
   const wrap = el('article', 'my-task-card');
   wrap.setAttribute('aria-label', '公开任务卡');
@@ -274,6 +344,11 @@ function buildCardElement(card, onExitAndClear) {
 
   const footer = el('div', 'my-task-card-footer');
   footer.appendChild(el('span', 'my-task-footer-hint', '仅在当前页面临时展示；关闭、退出或刷新即清空，不写入网址或浏览器存储。'));
+  const exportBtn = el('button', 'my-task-clear-btn', '导出任务清单（.md）');
+  exportBtn.type = 'button';
+  exportBtn.id = 'btnExportCurrentTask';
+  exportBtn.addEventListener('click', () => downloadTaskChecklist(card));
+  footer.appendChild(exportBtn);
   const exitBtn = el('button', 'my-task-clear-btn', '退出并清空');
   exitBtn.type = 'button';
   exitBtn.id = 'btnExitAndClearTaskCard';
