@@ -1,4 +1,4 @@
-import { ELECTIVES, ENTRY_LEVELS, MAIN_STAGES, SHARED_MOCK_DBC, VIDEO_RECOMMENDATIONS } from './curriculum.js?v=20261213-recs';
+import { ELECTIVES, ENTRY_LEVELS, MAIN_STAGES, SHARED_MOCK_DBC, VIDEO_RECOMMENDATIONS, MOTOR_SHORT_PATH, ELECTIVE_CHECKPOINTS } from './curriculum.js?v=20261213-focus';
 import {
   buildBackupJsonString,
   buildShortReportMarkdown,
@@ -8,7 +8,7 @@ import {
   loadProgress,
   parseAndValidateBackupJson,
   saveProgress
-} from './storage.js';
+} from './storage.js?v=20261213-focus';
 import { C_PRESETS, CRunnerClient } from './c-runner.js';
 import {
   createSharedSimBus,
@@ -751,11 +751,12 @@ function renderStageDetailPanel() {
     <div class="meta-grid">
       <div class="meta-item"><strong>适合谁</strong>${escapeHtml(stage.suitableFor)}</div>
       <div class="meta-item"><strong>难度与已核视频时长</strong>${escapeHtml(stage.difficulty)} ｜ ${escapeHtml(stage.videoDuration)}</div>
-      <div class="meta-item"><strong>哪些必看</strong>${escapeHtml(stage.mustWatch)}</div>
-      <div class="meta-item"><strong>可跳过 / 学习时间估算</strong>${escapeHtml(stage.skipGuide)}<br><span class="muted-small">${escapeHtml(stage.learningEstimate)}</span></div>
-      <div class="meta-item full"><strong>一句验收标准</strong>${escapeHtml(stage.acceptance)}</div>
+      <div class="meta-item"><strong>先学什么</strong>${escapeHtml(stage.mustWatch)}</div>
+      <div class="meta-item"><strong>用到再补</strong>${escapeHtml(stage.skipGuide)}<br><span class="muted-small">${escapeHtml(stage.learningEstimate)}</span></div>
+      <div class="meta-item full"><strong>会什么就够</strong>${escapeHtml(stage.acceptance)}</div>
     </div>
 
+    ${stage.order <= 2 ? `<p class="resource-meta motor-short-path"><strong>走电机方向：</strong>${escapeHtml(MOTOR_SHORT_PATH.replace('电机驱动方向：', ''))}</p>` : ''}
     ${renderResourceBlock(primaryRes, true)}
 
     <details class="alt-details">
@@ -1077,6 +1078,7 @@ function renderElectives() {
             <strong>${escapeHtml(item.title)}</strong> <span class="muted-small">（${escapeHtml(item.author)}）</span><br>
             ${[item.url, item.altUrl].filter(Boolean).map((url, i) => `<div style="margin-top:4px;">
               ${recommendationLine(videoRecommendation(url))}
+              <p class="resource-meta">${escapeHtml(ELECTIVE_CHECKPOINTS[url.match(/BV[0-9A-Za-z]+/)?.[0]] || '')}</p>
               ${renderBilibiliLink(url, i ? '打开第二套参考课' : '打开 B 站参考课', 'btn btn-outline btn-xs')}
             </div>`).join('')}
           </div>`

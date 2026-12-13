@@ -159,7 +159,7 @@ export function computeNextRecommendation(progress) {
 
   const nextPending = MAIN_STAGES.find((s) => s.order >= startOrder && !passedSet.has(s.id));
   if (nextPending) {
-    return `推进「${nextPending.title}」（看完主推内容与交互实验后，点标记已学并做自检）。`;
+    return `推进「${nextPending.title}」（只补「先学什么」里不会的部分，做到「会什么就够」后再自检）。`;
   }
 
   return 'FSEC 电控主线 5 个阶段已全部自检通过，可下载短报告发给带教者并按需选修电机/PCB。';
