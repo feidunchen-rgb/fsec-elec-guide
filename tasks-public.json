@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "mode": "public-name-lookup",
-  "dataVersion": "2026-12-13-public-v2",
+  "dataVersion": "2026-12-14-public-v2",
   "hashAlg": "SHA-256",
   "hashDomain": "fsec-elec-v2-public-lookup-20261213",
   "templates": {
@@ -954,8 +954,17 @@
     }
   },
   "lookup": {
-    "a4a9eb6ffcce31dc25de0aaa90eedb1435c97c76eeb7245290511186f4d4ab2d": [
-      "hw6_apps_c_2w_milestone_date_only"
+    "6ffc2e925aad5f97cc595fb5fca0a3ff54df54c4936ab711d5a773065f5528e8": [
+      "hw6_apps_c_2w"
+    ],
+    "59c900708442276a114ad7f9fb49d9bb3094d36f461593becb7e982bdb919304": [
+      "hw4_ch340c_review"
+    ],
+    "40a86b2272f8996420b4fe6c028b71a0afcb5c35735faec32358b1fc6190a6fc": [
+      "hw6_apps_c_2w"
+    ],
+    "a6bab641f407eb81718d75b21ce038dc5595f27d9e27c5c8b83d3f13f5885d85": [
+      "hw1_tb6612_full"
     ],
     "9b8368920c22fab24ddc87a5226f8f7a5f18ac1a72f5d57e1fd3cec9fd3e4285": [
       "hw6_apps_c_2w"
@@ -963,71 +972,65 @@
     "ee01e2cdb640a806f19a13568671cdf0e86e04028e0e713b91bf7662b3cda55c": [
       "hw4_hal_c1_ch340c"
     ],
+    "76bd1a51cdc50997e26b68163f2d427fea939dbdb319e02d0bd00fa3acb9e2dd": [
+      "hw5_vcu_can_c"
+    ],
+    "1c39216616d786d2f9c5fa64ca0ed7411f3563fd47a3a43bf9beec831b1e943d": [
+      "hw6_apps_c_2w"
+    ],
     "f45d4abaec47da2e92f63c65b0c7ed8d4d1c6187bc176c0d69e83e88a20658c3": [
       "hw2_tps5450_12v"
     ],
-    "905b774a32bd278f91484e271ad747c51c8580d72dacb8b23ef36951760931c5": [
-      "hw6_apps_c_2w"
-    ],
-    "3ab3cc340a235bee79fa33b1d899247c2c80a72cb5de77b36e379bc5af555e90": [
-      "hw6_apps_c_2w"
-    ],
-    "2cdfd16dad5acfe90c1176b9d4d2b1f73cef3e6edab20b8ab87cedee8bab3874": [
-      "hw4_c1_ch340c_opt"
+    "96531b5604aad934293b838396ac3a9f1258c96b2a87fa59f0851f7d862f1688": [
+      "hw4_ch340c_full"
     ],
     "a0c5fa328ff0b503751ba18a4e6efaf12b907884ea7632fb8da6982991445a44": [
       "hw2_tps5450_5v"
     ],
-    "4eb223bf09aaf5e9dbf92d2f2432d2b24b19b9c70df69b33d3847c699bfc5b81": [
-      "hw5_can_loopback"
-    ],
-    "a6bab641f407eb81718d75b21ce038dc5595f27d9e27c5c8b83d3f13f5885d85": [
-      "hw1_tb6612_full"
-    ],
-    "40a86b2272f8996420b4fe6c028b71a0afcb5c35735faec32358b1fc6190a6fc": [
+    "4f4219907364be3c31bd7e0c6aa1499f932414840268837d539e98c3094f0fe6": [
       "hw6_apps_c_2w"
     ],
-    "59c900708442276a114ad7f9fb49d9bb3094d36f461593becb7e982bdb919304": [
-      "hw4_ch340c_review"
+    "a4a9eb6ffcce31dc25de0aaa90eedb1435c97c76eeb7245290511186f4d4ab2d": [
+      "hw6_apps_c_2w_milestone_date_only"
     ],
-    "79ae34b4702b511875082271e8057d8ffc76731d5aee1163a600a531c43bdc06": [
-      "hw3_tja1050_full_18"
-    ],
-    "1c39216616d786d2f9c5fa64ca0ed7411f3563fd47a3a43bf9beec831b1e943d": [
+    "905b774a32bd278f91484e271ad747c51c8580d72dacb8b23ef36951760931c5": [
       "hw6_apps_c_2w"
     ],
     "31a0b60bbc234d092814e81ed51c1edb41641f702b5719a43922af5f6e060246": [
       "hw6_apps_c_2w"
     ],
-    "4f4219907364be3c31bd7e0c6aa1499f932414840268837d539e98c3094f0fe6": [
-      "hw6_apps_c_2w"
-    ],
-    "357280a0db7f064f72ce3a62484a11db811d4dd311a746c563a80a0ccfbcef37": [
-      "hw3_tja1050_full_19"
-    ],
-    "14272db27d7a12981eb291ff5d1b38791b5985958687841e4cddd18dffab8b22": [
-      "hw5_vcu_can_c"
-    ],
-    "e28b4248297d5557fb15ab3dab3add50f1449ee808b9a2cb84f5ddc7e6179545": [
-      "hw3_tja1050_review"
+    "19acfde95015e3e256ae6e2326dce0964d91726f61002d8d31dc3429ca14de66": [
+      "hw5_tb6612_stock"
     ],
     "ea85451f9d966039426ef81392e47a25189a3ea25cac47db3011ed9c20e00954": [
       "hw6_apps_c_2w"
     ],
-    "19acfde95015e3e256ae6e2326dce0964d91726f61002d8d31dc3429ca14de66": [
-      "hw5_tb6612_stock"
+    "e28b4248297d5557fb15ab3dab3add50f1449ee808b9a2cb84f5ddc7e6179545": [
+      "hw3_tja1050_review"
     ],
     "5946347bc7b3f14216df471937efef8a5bf19d99751f8d3bf601d1b6d1734937": [
       "hw6_apps_c_1w_opt"
     ],
-    "6ffc2e925aad5f97cc595fb5fca0a3ff54df54c4936ab711d5a773065f5528e8": [
+    "14272db27d7a12981eb291ff5d1b38791b5985958687841e4cddd18dffab8b22": [
+      "hw5_vcu_can_c"
+    ],
+    "3ab3cc340a235bee79fa33b1d899247c2c80a72cb5de77b36e379bc5af555e90": [
       "hw6_apps_c_2w"
     ],
-    "96531b5604aad934293b838396ac3a9f1258c96b2a87fa59f0851f7d862f1688": [
-      "hw4_ch340c_full"
+    "79ae34b4702b511875082271e8057d8ffc76731d5aee1163a600a531c43bdc06": [
+      "hw3_tja1050_full_18"
     ],
-    "76bd1a51cdc50997e26b68163f2d427fea939dbdb319e02d0bd00fa3acb9e2dd": [
+    "6058fb17257cbc9c6a5c08212aba032a1f4904b78730a5ca95fad86ec20a0380": [
       "hw5_vcu_can_c"
+    ],
+    "357280a0db7f064f72ce3a62484a11db811d4dd311a746c563a80a0ccfbcef37": [
+      "hw3_tja1050_full_19"
+    ],
+    "2cdfd16dad5acfe90c1176b9d4d2b1f73cef3e6edab20b8ab87cedee8bab3874": [
+      "hw4_c1_ch340c_opt"
+    ],
+    "4eb223bf09aaf5e9dbf92d2f2432d2b24b19b9c70df69b33d3847c699bfc5b81": [
+      "hw5_can_loopback"
     ]
   }
 }
