@@ -171,31 +171,31 @@ export const MAIN_STAGES = [
     mustWatch: '必看：变量与分支循环、函数、数组、结构体基础与位运算掩码（|=、&=~、>>）。',
     skipGuide: '可跳过：本地 IDE 安装、大段算法刷题、二级考试偏题；优先用网页 C 沙箱体验（加载失败可改用本地编译器，不阻断主线）。',
     difficulty: '♥ 入门',
-    videoDuration: '21 分钟（已核黑马 P5 9m + P56 7m + P83 5m；数组/指针/结构体按需补看）',
+    videoDuration: '约 32 分钟（翁恺 P7、P8、P39 入门片段）；函数、数组、结构体与位运算另补',
     learningEstimate: '学习时间估算：40~60 分钟（含网页 C 练习与阶段自检）',
     acceptance: '能看懂并写出带函数参数、结构体打包和位运算掩码（置位/清零某一位）的 C 代码，并通过本阶段自检 3 题。',
     labType: 'c_sandbox',
     supportsLibSwitch: false,
     primaryResource: {
-      id: 'res-c-heima',
-      author: '黑马程序员',
-      courseName: '黑马程序员 C 语言零基础入门到精通全套视频教程',
-      episode: 'P5 HelloWorld(9m) → P56 for循环(7m) → P83 函数(5m)；按需补 P95 数组 / P114 指针 / P139 结构体',
-      url: 'https://www.bilibili.com/video/BV1Xa4y1k7LU/?p=5',
-      bvid: 'BV1Xa4y1k7LU',
+      id: 'res-c-wengkai',
+      author: '翁恺',
+      courseName: '浙江大学翁恺教你 C 语言程序设计！C 语言基础入门！',
+      episode: 'P7 第一个 C 程序(11m) + P8 详解(7m) + P39 for循环(14m)',
+      url: 'https://www.bilibili.com/video/BV1dr4y1n7vA/?p=7',
+      bvid: 'BV1dr4y1n7vA',
       verified: true,
-      durationNote: '已核前 3 个推荐片段合计 21 分钟；其余章节按需跳看，整套不需刷完。'
+      durationNote: '已核推荐片段 32 分钟；跳过 P1~P6 装软件、P21~P23 PAT 刷题。'
     },
     alternatives: [
       {
-        id: 'res-c-wengkai',
-        author: '翁恺 c 语言',
-        courseName: '浙江大学翁恺教你 C 语言程序设计！C 语言基础入门！',
-        episode: 'P7 第一个 C 程序(11m) + P8 详解(7m) + P39 for循环(14m)',
-        url: 'https://www.bilibili.com/video/BV1dr4y1n7vA/?p=7',
-        bvid: 'BV1dr4y1n7vA',
+        id: 'res-c-heima',
+        author: '黑马程序员',
+        courseName: '黑马程序员 C 语言零基础入门到精通全套视频教程',
+        episode: 'P5 HelloWorld(9m) → P56 for循环(7m) → P83 函数(5m)；按需补 P95 数组 / P114 指针 / P139 结构体',
+        url: 'https://www.bilibili.com/video/BV1Xa4y1k7LU/?p=5',
+        bvid: 'BV1Xa4y1k7LU',
         verified: true,
-        durationNote: '已核推荐片段 32 分钟；跳过 P1~P6 装软件、P21~P23 PAT 刷题。'
+        durationNote: '已核前 3 个推荐片段合计 21 分钟；其余章节按需跳看，整套不需刷完。'
       }
     ],
     selfCheck: {
@@ -470,7 +470,7 @@ export const MAIN_STAGES = [
     mustWatch: '必看：FreeRTOS 任务创建、vTaskDelay 绝对/相对周期调度、队列传数据；结合下方 VCU 模拟台理解双路踏板/RTD/限功/故障态。',
     skipGuide: '可跳过：铁头山羊课程中的示波器 LCD 大段实战（P32~P36）以及韦东山底层汇编入门（P10~P11）。',
     difficulty: '♥♥♥ 进阶核心',
-    videoDuration: '44 分钟（已核铁头山羊 P16 36m + P19 8m；队列 P39 23m；FSEC VCU 公开课直达链接待补）',
+    videoDuration: '44 分钟（已核铁头山羊 P16 36m + P19 8m；队列 P39 23m；FSEC 电控概览见补充）',
     learningEstimate: '学习时间估算：1.5~2.5 小时（含模拟 VCU 实验台完整演练）',
     acceptance: '说清 FreeRTOS 周期任务/队列为何不能用 HAL_Delay 死等，并在模拟实验台验证双踏板校验、RTD、限功示例与故障进入条件。',
     labType: 'vcu_sim_lab',
@@ -479,7 +479,7 @@ export const MAIN_STAGES = [
       id: 'res-rtos-sheep',
       author: '铁头山羊',
       courseName: '[铁头山羊] FreeRTOS 教程 基于 HAL 库',
-      episode: 'P16 创建任务(36m) → P19 vTaskDelay 任务延时(8m) → P39 队列通信(23m)；FSEC VCU 公开课见备选待补',
+      episode: 'P16 创建任务(36m) → P19 vTaskDelay 任务延时(8m) → P39 队列通信(23m)；FSEC 电控概览见补充',
       url: 'https://www.bilibili.com/video/BV1KSLc6XEEt/?p=16',
       bvid: 'BV1KSLc6XEEt',
       verified: true,
@@ -559,7 +559,7 @@ export const MAIN_STAGES = [
     mustWatch: '必看：在下方联调台用同一份模拟 DBC 解码显示车速 / SOC / 故障并观察仿真日志；多人改协议时顺带查看旁边 Git 协同卡。',
     skipGuide: '可跳过：串口屏复杂动画与无关系统教程；Git 仅作为第一次协作实操旁注按需速查，不要求独立刷完数十集 Git 全套课。',
     difficulty: '♥♥ 综合联调',
-    videoDuration: '视频时长待核（原 PPT 中串口屏与 Git 课程暂无已核直达分集）',
+    videoDuration: '串口屏 2 分 46 秒；Git 29 分 40 秒（协作前选看）',
     learningEstimate: '学习时间估算：1 小时（用本页同一模拟 DBC 完成仪表解码、日志查看与自检）',
     acceptance: '能用同一份 DBC 把模拟 VCU 报文解码为车速、SOC 和故障告警并导出日志，理解「单份 DBC 同源 + Git 防覆盖」协同流程。',
     labType: 'dash_log_lab',
@@ -720,3 +720,169 @@ export const ELECTIVES = [
     ]
   }
 ];
+
+// Recommended watch time, difficulty, fit score (out of 5), and reason.
+export const VIDEO_RECOMMENDATIONS = {
+  "BV1dr4y1n7vA": [
+    "推荐片段约 32 分钟",
+    "入门",
+    5,
+    "首推给零基础，按顺序理解程序、变量和循环。"
+  ],
+  "BV1Xa4y1k7LU": [
+    "推荐片段约 21 分钟",
+    "入门",
+    4,
+    "适合想快速跟练的人；函数、数组可单独补。"
+  ],
+  "BV1w7421f7ZJ": [
+    "已选 4 节约 48 分钟",
+    "入门",
+    5,
+    "HAL 路线首选，先配环境，再上板练外设。"
+  ],
+  "BV1th411z7sn": [
+    "已核两节约 67 分钟",
+    "基础",
+    5,
+    "适合标准库路线；练 GPIO 和串口，不必重复学 HAL。"
+  ],
+  "BV12v4y1y7uV": [
+    "先留 10 分钟（片长待核）",
+    "入门",
+    4,
+    "CubeMX 看不懂时先看这集，建立配置直觉。"
+  ],
+  "BV1bv4y1R7dp": [
+    "一次查 1 节（片长待核）",
+    "基础",
+    3,
+    "课长，适合按外设查 CubeMX 和 ADC+DMA 配置。"
+  ],
+  "BV1vu4m1F7Gt": [
+    "推荐两节约 106 分钟",
+    "基础",
+    5,
+    "先懂 CAN 接线和帧，再看环回及收发。"
+  ],
+  "BV1G54y1M785": [
+    "先留 20 分钟（片长待核）",
+    "基础",
+    4,
+    "适合用 HAL 的同学，重点查过滤和收发。"
+  ],
+  "BV1LXrPYEEwG": [
+    "7 分 34 秒",
+    "进阶",
+    3,
+    "已会读 DBC、需要生成 Simulink 模型再看。"
+  ],
+  "BV1KSLc6XEEt": [
+    "推荐三节约 67 分钟",
+    "基础",
+    5,
+    "适合第一次用 FreeRTOS，按任务、延时、队列跟练。"
+  ],
+  "BV1Jw411i7Fz": [
+    "推荐两节约 30 分钟",
+    "基础",
+    4,
+    "已会建任务，想弄懂队列原理时补看。"
+  ],
+  "BV1Rm4y1Z7Sv": [
+    "55 分 18 秒｜先看 15 分钟",
+    "基础",
+    4,
+    "进队前看整车电控分工；不作为规则依据。"
+  ],
+  "BV168411Z7Nd": [
+    "2 分 46 秒",
+    "入门",
+    5,
+    "仪表联调前快速核对 STM32 和串口屏接线。"
+  ],
+  "BV1th411z7sn:29": [
+    "P29 约 26 分钟",
+    "基础",
+    4,
+    "串口收发卡住时，用文本数据包示例排查。"
+  ],
+  "BV1pX4y1S7Dq": [
+    "29 分 40 秒",
+    "入门",
+    4,
+    "第一次多人联调前，先会提交、同步和处理冲突。"
+  ],
+  "BV1Cz411e7ei": [
+    "先留 15 分钟（片长待核）",
+    "进阶",
+    4,
+    "适合做驱动的同学，先了解转矩环和旋变。"
+  ],
+  "BV1J5411c7Jv": [
+    "22 集，先留 20 分钟（片长待核）",
+    "进阶",
+    4,
+    "已有 PWM 基础，想把 FOC 的控制链路串起来。"
+  ],
+  "BV1hv4y1g7s3": [
+    "一次查 1 节（片长待核）",
+    "进阶",
+    4,
+    "适合做 STM32 电机驱动，按 PWM、编码器或 FOC 查课。"
+  ],
+  "BV1gHSyY3E6q": [
+    "P2 约 16 分钟",
+    "入门",
+    5,
+    "画板前先认识阻容、MOS 和电源保护。"
+  ],
+  "BV1At421h7Ui": [
+    "推荐片段约 30 分钟",
+    "入门",
+    4,
+    "适合第一次用嘉立创 EDA，跟画一块小板。"
+  ],
+  "BV1wD4y1o7AS": [
+    "先留 20 分钟（片长待核）",
+    "入门",
+    4,
+    "视觉零基础先补 Python 语法，不必刷全栈。"
+  ],
+  "BV14A411C7ZE": [
+    "先留 20 分钟（片长待核）",
+    "基础",
+    4,
+    "能写 Python 再练 OpenCV 图像处理。"
+  ],
+  "BV1L7411a7uL": [
+    "先留 20 分钟（片长待核）",
+    "基础",
+    3,
+    "需要控制仿真时再学模型搭建。"
+  ],
+  "BV1iw411Z7HZ": [
+    "先留 20 分钟（片长待核）",
+    "入门",
+    3,
+    "机械方向入门，练零件和装配建模。"
+  ],
+  "BV1Hx411f772": [
+    "先留 20 分钟（片长待核）",
+    "入门",
+    3,
+    "接手二维图纸或电气 CAD 工作时选看。"
+  ],
+  "BV1SY411L7rJ": [
+    "先留 20 分钟看项目（片长待核）",
+    "基础",
+    4,
+    "会 GPIO、PWM 和串口后，用小车做一次联调。"
+  ],
+  "BV1YMqzYhExN": [
+    "先留 10 分钟看项目入口（片长待核）",
+    "进阶",
+    3,
+    "会基础电机驱动再看平衡车，开箱集不算总工时。"
+  ]
+};

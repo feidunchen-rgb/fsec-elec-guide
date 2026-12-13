@@ -1,4 +1,4 @@
-import { ELECTIVES, ENTRY_LEVELS, MAIN_STAGES, SHARED_MOCK_DBC } from './curriculum.js';
+import { ELECTIVES, ENTRY_LEVELS, MAIN_STAGES, SHARED_MOCK_DBC, VIDEO_RECOMMENDATIONS } from './curriculum.js?v=20261213-recs';
 import {
   buildBackupJsonString,
   buildShortReportMarkdown,
@@ -264,12 +264,29 @@ function setBilibiliLinkTargets(root = document) {
   });
 }
 
+function videoRecommendation(raw, resourceId) {
+  const url = new URL(raw, location.href);
+  const bv = url.pathname.match(/\/(BV[0-9A-Za-z]+)(?:\/|$)/)?.[1];
+  if (!bv) return null;
+  const alternate = resourceId === 'res-stm32-hal-ref' ? ['已选 4 节约 48 分钟', '入门', 3, '标准库已学过的话，只在切到 HAL 时补配置和 API。']
+    : resourceId === 'res-stm32-jiangxie-ref' ? ['已核两节约 67 分钟', '基础', 3, '只在接手标准库工程时选看，不重复刷。'] : null;
+  return alternate || VIDEO_RECOMMENDATIONS[bv + ':' + url.searchParams.get('p')] || VIDEO_RECOMMENDATIONS[bv] || null;
+}
+
+function recommendationLine(rec) {
+  if (!rec) return '';
+  const [watch, difficulty, score, reason] = rec;
+  return '<p class="resource-meta">' + escapeHtml(watch + ' · ' + difficulty + ' · 推荐 ' + score + '/5｜' + reason) + '</p>';
+}
+
 function renderResourceBlock(res, isPrimary) {
   const titleBadge = isPrimary
     ? '<span class="badge badge-rec">主推 1 套</span>'
     : '<span class="badge">备选 / 补充</span>';
   const linkArea = res.verified && res.url
-    ? renderBilibiliLink(res.url, `打开 B 站课程（${res.bvid || '外链'}）`, 'btn btn-teal btn-sm')
+    ? (res.linkLabel && res.url === 'https://www.csselectronics.com/pages/can-dbc-file-database-intro'
+      ? '<a class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(res.url) + '">' + escapeHtml(res.linkLabel) + '</a>'
+      : renderBilibiliLink(res.url, '打开 B 站课程', 'btn btn-teal btn-sm'))
     : `<span class="badge badge-failed">待补直达链接（不冒充直达）</span>`;
 
   return `<div class="${isPrimary ? 'resource-box' : 'alt-item'}">
@@ -282,7 +299,7 @@ function renderResourceBlock(res, isPrimary) {
       ${linkArea}
     </div>
     <p class="resource-meta"><strong>看哪些：</strong>${escapeHtml(res.episode)}</p>
-    <p class="resource-meta"><strong>时长与说明：</strong>${escapeHtml(res.durationNote)}</p>
+    ${recommendationLine(res.url && videoRecommendation(res.url, res.id)) || '<p class="resource-meta">' + escapeHtml(res.durationNote) + '</p>'}
   </div>`;
 }
 
@@ -613,7 +630,8 @@ function renderStageLabHtml(stage) {
           <strong>${escapeHtml(gitSidecar.title)}</strong>
           <span class="badge badge-failed">${escapeHtml(gitSidecar.statusLabel)}</span>
         </div>
-        <p class="resource-meta">${escapeHtml(gitSidecar.durationNote)}</p>
+        ${recommendationLine(videoRecommendation(gitSidecar.url))}
+        ${renderBilibiliLink(gitSidecar.url, '打开 Git 教程', 'btn btn-outline btn-xs')}
         <ul class="muted-small" style="margin:6px 0 0;padding-left:18px;">
           ${gitSidecar.checklist.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
         </ul>
@@ -742,7 +760,11 @@ function renderStageDetailPanel() {
 
     <details class="alt-details">
       <summary>备选与补充资源（默认折叠，共 ${altList.length} 项）</summary>
-      ${altList.map((alt) => renderResourceBlock(alt, false)).join('')}
+      ${[...altList].sort((a, b) => {
+        // Put resources that best fit the chosen route first; preserve graph and chapter IDs.
+        const priority = (res) => res.url && videoRecommendation(res.url, res.id)?.[2] || (res.linkLabel ? 4 : 0);
+        return priority(b) - priority(a);
+      }).map((alt) => renderResourceBlock(alt, false)).join('')}
     </details>
 
     ${renderStageLabHtml(stage)}
@@ -1053,11 +1075,10 @@ function renderElectives() {
         .map(
           (item) => `<div class="elec-item">
             <strong>${escapeHtml(item.title)}</strong> <span class="muted-small">（${escapeHtml(item.author)}）</span><br>
-            <span class="muted-small">${escapeHtml(item.durationNote)}</span>
-            <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">
-              ${item.url ? renderBilibiliLink(item.url, '打开 B 站参考课', 'btn btn-outline btn-xs') : ''}
-              ${item.altUrl ? renderBilibiliLink(item.altUrl, '打开并列参考课', 'btn btn-outline btn-xs') : ''}
-            </div>
+            ${[item.url, item.altUrl].filter(Boolean).map((url, i) => `<div style="margin-top:4px;">
+              ${recommendationLine(videoRecommendation(url))}
+              ${renderBilibiliLink(url, i ? '打开第二套参考课' : '打开 B 站参考课', 'btn btn-outline btn-xs')}
+            </div>`).join('')}
           </div>`
         )
         .join('')}
