@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>硬件参考 · TJA1050T CAN 收发器 + STM32F103C8T6</title>
+  <link rel="stylesheet" href="./hw-ref.css" />
+</head>
+<body>
+  <header class="ref-topbar">
+    <div class="ref-topbar-inner">
+      <div class="ref-brand">
+        <span class="ref-badge">硬件参考</span>
+        <p class="ref-top-title">TJA1050T CAN 收发器小板 + STM32F103C8T6</p>
+      </div>
+      <a class="ref-back-link" href="../index.html">← 返回学习工作台</a>
+    </div>
+  </header>
+
+  <main class="ref-main">
+    <section class="ref-hero">
+      <span class="ref-eyebrow">桌面 CAN 总线教学联调参考（严禁接实车高压或实车总线）</span>
+      <h1>TJA1050T CAN 收发器小板 + STM32F103C8T6 最小系统板</h1>
+      <p>适用范围：本文供作业 3 相关学员查阅。请先按自己的任务卡片核对执行深度——<strong>仅做审图验证的学员不需要下单、打板、焊接或上电</strong>；完整联调学员须对照本页接线、5V/3.3V 电平条件与防反灌要求操作。</p>
+    </section>
+
+    <section class="ref-card">
+      <h2>1. 前置知识与不同任务范围边界</h2>
+      <ul>
+        <li><strong>前置知识</strong>：理解“控制器（MCU 内部 bxCAN，仅处理逻辑高低电平）+ 收发器（TJA1050T，转为 CANH/CANL 差分电压）”的两级结构；认识 120Ω 终端电阻并联 60Ω 测量原理；会用 CubeMX 配置 CAN 波特率与滤波器。</li>
+        <li><strong>仅审图观察学员</strong>：完成独立重画原理图与 2 层 PCB 并送审、理解引脚与电阻/电容原理即可，<strong>不要求购买物料、打样焊接或上电联调</strong>。</li>
+        <li><strong>完整画板焊接 + 联调学员</strong>：完成审图、打板焊接、60Ω 终端电阻实测，以及接 STM32F103C8T6 跑通 500kbps 回环与双节点桌面通信。</li>
+      </ul>
+      <div class="ref-callout is-danger">
+        <strong>安全边界：</strong>仅限桌面低压（5V/3.3V）实验，严禁将未充分隔离或未充分验证的自制小板直接并入实车 CAN 主总线或高压系统。
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>2. 实际所用器件与开源 BOM 勘误核对</h2>
+      <p>核对依据：<code>TJA1050T CAN收发器小板 V1.0（2024-06-19）</code> 原理图、BOM 表、PCB 及实物图。</p>
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>位号</th>
+              <th>实际器件与已核型号</th>
+              <th>用途与工作原理</th>
+              <th>图纸/BOM 核对注意点（必看）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>U1</code></td>
+              <td><code>TJA1050T/CM,118</code>（NXP SOIC-8，LCSC <code>C6952</code>）</td>
+              <td>高速 CAN 2.0 收发器（最高 1Mbps），把单片机单端 TXD/RXD 逻辑转换为总线差分 <code>CANH/CANL</code> 信号。</td>
+              <td>必须使用 5V 供电（<code>VCC</code>）；芯片已被 NXP 标为停产/不建议新设计（NRND），购买或替代需核对与 NXP 同引脚兼容器件。</td>
+            </tr>
+            <tr>
+              <td><code>C1</code></td>
+              <td><code>100nF</code>（0603 电容，LCSC <code>C14663</code>）</td>
+              <td>紧贴 <code>U1</code> 电源脚与地脚的退耦电容，稳定 5V 收发瞬态电流。</td>
+              <td>PCB 上紧靠 U1 的 2 脚 GND 与 3 脚 VCC 布置。</td>
+            </tr>
+            <tr>
+              <td><code>R1</code> 与 <code>SW1</code></td>
+              <td><code>R1 = 120Ω</code>（0603，<code>C22787</code>）<br /><code>SW1 = SK12D07VG4</code> 拨动开关</td>
+              <td><code>SW1</code> 拨到 <code>1</code> 端接入 120Ω 终端匹配电阻（跨接 CANH–CANL 消除信号反射）；拨到 <code>0</code> 端断开。</td>
+              <td><strong>BOM 漏项提醒：</strong>原理图与实物图均配有底部拨动开关 <code>SW1 (SK12D07VG4)</code>，但导出的 6 行 BOM 表漏掉了该开关！采购须补买或改用 2P 排针+跳线帽。</td>
+            </tr>
+            <tr>
+              <td><code>R2, R3</code> 与 <code>LED1, LED2</code></td>
+              <td><code>10kΩ</code>（<code>C25804</code>）+ 白光 LED <code>MHT192WDT-C5</code>（<code>C397049</code>）</td>
+              <td>串联接在 <code>VCC–TX</code> 与 <code>VCC–RX</code> 上，收发数据时低电平点亮闪烁提示总线活动。</td>
+              <td>10kΩ 下白光 LED 电流极小偏暗，若需清晰观察闪烁可在焊接时替换为 <code>1kΩ–2kΩ</code> 0603 电阻。</td>
+            </tr>
+            <tr>
+              <td><code>H1</code></td>
+              <td><code>1×8P 2.54mm</code> 排针（<code>C124381</code>）</td>
+              <td>对外接口排针。</td>
+              <td><strong>已核实丝印顺序（1→8）：</strong><code>GND / VCC / TX / RX / S / H(CANH) / L(CANL) / VREF</code>。注意板上 <code>S</code> 脚没有默认接死到 GND，实测需外接 GND。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>3. 原厂数据手册直链与优先阅读章节</h2>
+      <ul>
+        <li>
+          <strong>NXP TJA1050 官方产品页：</strong><br />
+          <a class="ref-link" href="https://www.nxp.com/products/interfaces/can-transceivers/high-speed-can-transceivers/high-speed-can-transceiver:TJA1050" target="_blank" rel="noopener noreferrer">https://www.nxp.com/products/interfaces/can-transceivers/high-speed-can-transceivers/high-speed-can-transceiver:TJA1050</a><br />
+          <em>直链实测说明：</em>原厂页面中的 <code>TJA1050.pdf</code> 直接下载路径已返回 404（且 NXP 已将该系列标为 EOL/NRND）；具体 PDF 手册可通过立创商城编号 <code>C6952</code> 附件下载核对（PDF 直链 <span class="ref-tag-pending">待确认</span>）。<br />
+          <em>拿到手册先看哪几张表：</em>① <strong>Pinning information</strong>（确认 <code>S</code> 脚与 <code>VCC</code> 位置）；② <strong>Static characteristics</strong>（确认 <code>VCC</code> 供电范围、<code>TXD/S</code> 输入阈值 <code>VIH ≥ 2.0V</code>、<code>VIL ≤ 0.8V</code>，以及 <code>RXD</code> 输出电平接近 <code>VCC</code>）；③ <strong>Mode selection / Silent mode</strong>（确认 <code>S</code> 脚接 GND 为高速发送模式、接 VCC 为静默只听模式）。
+        </li>
+        <li>
+          <strong>ST STM32F103C8T6 数据手册：</strong><br />
+          <a class="ref-link" href="https://www.st.com/resource/en/datasheet/stm32f103c8.pdf" target="_blank" rel="noopener noreferrer">https://www.st.com/resource/en/datasheet/stm32f103c8.pdf</a><br />
+          <em>先看哪张表：</em><strong>Pinouts and pin descriptions</strong>，重点确认 <code>PA11 (CAN_RX)</code> 与 <code>PA12 (CAN_TX)</code> 均标注为 <strong><code>FT</code>（5V 容忍）</strong>，以及它们与芯片 USB 引脚复用。
+        </li>
+      </ul>
+    </section>
+
+    <section class="ref-card">
+      <h2>4. 最小系统板接线、双向 5V/3.3V 电平与供电防反灌核查</h2>
+      <pre class="ref-diagram">[电脑 USB 或 单一 5V 源] ====&gt; [STM32F103C8T6 最小系统板] === PA9/PA10 ===&gt; [USB-TTL] (不接5V/3V3!)
+                                 |        |        |        |
+          仅当核心板有5V输出:    | 5V     | GND    | PA12   | PA11 (FT 5V容忍)
+          (严禁再并联另一5V源!)  v        v        v        ^ (5V TTL回传)
+                               [VCC]    [GND+S]  [TX]     [RX]
+                               +-----------------------------+
+                               |    TJA1050T CAN 收发器小板   |  (SW1=1 接入 120Ω)
+                               +-----------------------------+
+                                    |                   |
+                                  CANH (H)            CANL (L)
+                                    |                   |  &lt;-- 直连不交叉 (H接H, L接L)
+                                    +--- 对端节点 / USB-CAN ---+</pre>
+
+      <h3>重点核查一：5V 模块信号与 3.3V MCU 的双向电平条件</h3>
+      <ul>
+        <li><strong>发送方向（STM32 3.3V <code>PA12</code> → TJA1050T <code>TXD</code>）</strong>：TJA1050 手册 <code>TXD</code> 输入高电平门限为 <code>VIH ≥ 2.0V</code>、低电平 <code>VIL ≤ 0.8V</code>；STM32 输出 3.3V 高电平可稳定被识别为显性/隐性逻辑，<strong>无需电平转换</strong>。</li>
+        <li><strong>接收方向（TJA1050T <code>RXD</code> → STM32 <code>PA11</code>）</strong>：TJA1050 必须接 <strong>5V</strong> 才能在总线上产生合规的 CAN 差分电平，因此其 <code>RXD</code> 输出高电平 <code>VOH</code> 接近 <strong>5V</strong>！接 3.3V 单片机时<strong>必须核查接收脚是否为 <code>FT</code>（5V 容忍）</strong>。经查 <code>STM32F103C8</code> 手册，<code>PA11</code> 与 <code>PA12</code> 均为 <code>FT</code> 引脚，可直接承受 5V <code>RXD</code> 信号；<strong>禁止接到非 <code>FT</code> 的 <code>TT/TTa</code> 引脚上</strong>。</li>
+        <li><strong><code>S</code> 脚与引脚复用提醒</strong>：小板 <code>S</code> 脚必须拉到 <code>GND</code> 才允许发送报文；且 <code>PA11/PA12</code> 与 STM32 内部 USB 复用，CubeMX 中<strong>不得同时开启 USB 设备</strong>，USB 接口仅用于插线供 5V 电。</li>
+      </ul>
+
+      <h3>重点核查二：开发板供电与 USB 防反灌</h3>
+      <ul>
+        <li>因为 TJA1050 需要 5V，最稳妥的做法是：<strong>STM32 最小系统板只接单一供电来源</strong>（例如只插电脑 Micro-USB / Type-C 供 5V，或者只接 1 路稳压 5V），再从开发板的 <code>5V</code> 引脚引电给 TJA1050 小板的 <code>VCC</code>，同时两板共地。</li>
+        <li><strong>严禁双 5V 并联反灌</strong>：常见廉价开发板 5V 防倒灌二极管设计各异（<span class="ref-tag-pending">具体核心板 USB 5V 防反灌电路待确认</span>），因此如果同时插着 ST-Link 的 3.3V/5V、USB-TTL 的电源线和开发板 USB，极易发生电源倒灌。使用 USB-TTL 看串口打印时，<strong>只接 TX/RX/GND 三根线，电源脚悬空</strong>。</li>
+      </ul>
+
+      <h3>链表实现与通断/阻值检查</h3>
+      <ul>
+        <li><strong>通信链路</strong>：CubeMX 配 <code>CAN1</code> 500kbps → <code>PA12</code> 发帧经 <code>TJA1050T</code> 转为 <code>CANH/CANL</code> 差分波形 → 对端接收并回传差分帧 → 经 <code>TJA1050T RXD</code> 送入 <code>PA11</code> → 触发接收中断并通过 <code>USART1</code> 打印验证。</li>
+        <li><strong>检查方法</strong>：通电前测 <code>VCC–GND</code> 不短路；两块节点相连且各自把 <code>SW1</code> 拨到 <code>1</code>（接入 120Ω）后，断电用万用表测 <code>CANH</code> 与 <code>CANL</code> 之间电阻，理论并联值为 <strong>约 60Ω</strong>（单端时约为 120Ω）。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="ref-footer">
+    FSEC 电控系统组学习工作台 · 公共硬件参考文档（无个人信息 · 仅限桌面教学）
+  </footer>
+</body>
+</html>

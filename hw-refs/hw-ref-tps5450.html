@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>硬件参考 · TPS5450 24V 降压电源模块</title>
+  <link rel="stylesheet" href="./hw-ref.css" />
+</head>
+<body>
+  <header class="ref-topbar">
+    <div class="ref-topbar-inner">
+      <div class="ref-brand">
+        <span class="ref-badge">硬件参考</span>
+        <p class="ref-top-title">TPS5450 桌面低压 DC-DC 降压模块（≤24V）</p>
+      </div>
+      <a class="ref-back-link" href="../index.html">← 返回学习工作台</a>
+    </div>
+  </header>
+
+  <main class="ref-main">
+    <section class="ref-hero">
+      <span class="ref-eyebrow">桌面限流电源台架验证（≤24V · 不接实车高压）</span>
+      <h1>TPS5450DDAR 降压电源模块（24V → 5V / 12V）</h1>
+      <p>适用范围：本文为公共硬件参考，适用于负责 24V 降压电源板画板、焊接与桌面稳压源实测的学员。本阶段不涉及上实车接线或大电流动力母线。</p>
+    </section>
+
+    <section class="ref-card">
+      <h2>1. 前置知识与任务边界</h2>
+      <ul>
+        <li><strong>前置知识</strong>：分压电阻公式、线性稳压与开关降压的基本功耗差异、立创 EDA 基础布线与散热焊盘（Exposed Pad）过孔处理、万用表通断档与直流电压测量规范、稳压电源限流调节操作。</li>
+        <li><strong>本阶段做到哪一步</strong>：独立完成原理图与 PCB 审图、打样焊接、万用表冷态测短、可调直流稳压电源限流上电至 24V，以及桌面小负载（风扇或假负载电阻）稳定测试即可；无需接单片机运行控制代码。</li>
+      </ul>
+      <div class="ref-callout is-danger">
+        <strong>安全红线：</strong>① 严禁直接用高压动力电池测试；必须先在实验室可调直流稳压电源上设为 <strong>12V / 限流 0.2A</strong> 试电无异常后再升压至 24V。<br />
+        ② 原开源板上的 <code>H4</code> 4 档调压跳线排针，<strong>每次只允许插 1 个跳线帽</strong>；同时插 2 个会使下分压并联变小，导致输出电压骤升烧毁后级设备。
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>2. 实际所用器件与开源 BOM 勘误核对</h2>
+      <p>核对依据：<code>TPS5450降压模块（2022-08-27）</code> 原理图、BOM 表及实物照。</p>
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>位号</th>
+              <th>实际器件与已核型号</th>
+              <th>用途与工作原理</th>
+              <th>图纸/BOM 核对注意点（必看）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>U1</code></td>
+              <td><code>TPS5450DDAR</code>（TI，SOIC-8-EP，LCSC <code>C114425</code>）</td>
+              <td>5.5V–36V 宽输入、500kHz 非同步 Buck 降压芯片（最高 5A 持续输出），内部基准电压 <code>Vref = 1.221V</code>。</td>
+              <td>芯片底部第 9 脚 <code>EP</code> 为散热焊盘，必须可靠焊锡并打 4–6 个过孔连到底层铺铜，否则带载过热。</td>
+            </tr>
+            <tr>
+              <td><code>D1, D2</code></td>
+              <td><code>SK1045 / SK1045B</code>（45V/10A 肖特基，LCSC <code>C65017</code>）</td>
+              <td><code>D1</code> 为开关管关断时的电感续流二极管；<code>D2</code> 接在 <code>IN</code> 与 <code>GND</code> 之间起输入防反接/钳位作用。</td>
+              <td>必须使用低正向压降肖特基二极管，严禁用 1N4007/M7 替代。</td>
+            </tr>
+            <tr>
+              <td><code>L1</code></td>
+              <td><code>15uH</code> 功率电感（<code>APS10A40M150</code>，LCSC <code>C253615</code>）</td>
+              <td>开关周期储能与滤波电感，将 <code>PH</code> 端高频脉冲平滑为稳定直流输出。</td>
+              <td>不可用小功率色环电感替代，否则大电流直接磁饱和烧芯片。</td>
+            </tr>
+            <tr>
+              <td><code>C1, C11, C6, C13</code></td>
+              <td><code>10nF</code> 自举电容（<code>C1</code>）+ <code>100pF/1.5nF</code> 补偿电容</td>
+              <td><code>C1</code> 跨接在 <code>BOOT–PH</code> 间驱动高侧内部 MOS；其余配合反馈环路稳定输出。</td>
+              <td><code>C1</code> 紧贴芯片 1 脚与 8 脚放置，环路尽量短。</td>
+            </tr>
+            <tr>
+              <td><code>C2, C3, C4, C7, C9, C10</code></td>
+              <td><code>10uF C1210</code> 贴片陶瓷电容（Taiyo Yuden，LCSC <code>C92799</code>，共 6 颗）</td>
+              <td>输入与输出侧低 ESR 储能滤波电容，直接决定输入尖峰与输出纹波大小。</td>
+              <td><strong>BOM 勘误：</strong>原开源导出的 BOM 表第 13 行漏填了 <code>C7</code> 的立创编码，它与 <code>C2/C3/C4/C9/C10</code> 为同一颗料（共需 6 颗）。</td>
+            </tr>
+            <tr>
+              <td><code>R2</code> 与 <code>H4</code>（<code>R5–R8</code>）</td>
+              <td>上分压 <code>R2 = 20kΩ</code>（0603）；下分压 <code>R5=11.8kΩ</code>(3.3V) / <code>R6=6.34kΩ</code>(5V) / <code>R7=3.09kΩ</code>(9V) / <code>R8=2.26kΩ</code>(12V)</td>
+              <td>通过分压网络把输出电压反馈至 <code>VSENSE</code> 引脚与内部 1.221V 基准比较，从而锁定目标输出电压。</td>
+              <td><strong>BOM 严重错位提示：</strong>原导出 BOM 中不仅缺失了 9V 档 <code>3.09kΩ</code>，而且把 <code>2.26kΩ/11.8kΩ/6.34kΩ</code> 错标成了 <code>R5/R6/R1</code>！<strong>画板和焊接务必以原理图和 PCB 丝印为准</strong>（5V 找 <code>R6=6.34kΩ</code>，12V 找 <code>R8=2.26kΩ</code>）。</td>
+            </tr>
+            <tr>
+              <td><code>IN1, OUT, H2, H3</code></td>
+              <td><code>XT30PW-M</code>（LCSC <code>C431092</code>）+ <code>4P</code> 排针（引出 <code>IN/ENA/GND</code> 与 <code>OUT/GND</code>）</td>
+              <td>功率主输入/主输出接口；<code>ENA</code>（第 5 脚）悬空默认使能，接地关闭输出。</td>
+              <td>桌面用稳压源鳄鱼夹测试时，提前准备 XT30 母头线或从排针安全端测压。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>3. 原厂数据手册直链与优先阅读章节</h2>
+      <ul>
+        <li>
+          <strong>TI TPS5450 官方数据手册（PDF 直链）：</strong><br />
+          <a class="ref-link" href="https://www.ti.com/lit/ds/symlink/tps5450.pdf" target="_blank" rel="noopener noreferrer">https://www.ti.com/lit/ds/symlink/tps5450.pdf</a><br />
+          <em>先看哪几张表/章节：</em>① <strong>Pin Configuration and Functions</strong>（核对 <code>VIN / PH / BOOT / VSENSE / ENA / EP</code>）；② <strong>Absolute Maximum Ratings</strong>（输入 5.5–36V 上限、BOOT-PH 压差上限）；③ <strong>Electrical Characteristics</strong>（核对内部参考电压典型值 1.221V）；④ <strong>Application / Adjusting Output Voltage</strong>（验证分压公式与目标输出档位）；⑤ <strong>Layout Guidelines</strong>（核对输入电容环路、PowerPAD 过孔与 VSENSE 避让规则）。
+        </li>
+        <li>
+          <strong>SK1045 肖特基二极管 &amp; APS10A40M150 功率电感：</strong>
+          原厂直链 <span class="ref-tag-pending">待确认</span>，采购与审图时可直接凭开源 BOM 提供的立创编号 <code>C65017</code>（SK1045）与 <code>C253615</code>（APS10A40M150）在立创商城核对规格书中的耐压、饱和电流与焊盘尺寸。
+        </li>
+      </ul>
+    </section>
+
+    <section class="ref-card">
+      <h2>4. 台架上电架构、检查链路及未来接最小系统板的防反灌说明</h2>
+      <pre class="ref-diagram">[可调直流稳压电源] === XT30 IN ===&gt; [D2 防反 + C7/C9/C10 输入滤波] ===&gt; [TPS5450DDAR (U1)]
+(先12V/0.2A限流起电, 再升至24V)                                                |  ^ (BOOT C1)
+                                                                               v  |
+[万用表电压档 / 小风扇或假负载] &lt;=== XT30 OUT === [C2/C3/C4/C5滤波] &lt;=== [L1 15uH + D1 SK1045]
+                                                                               |
+                                                       [R2=20k + H4单跳线选择档位] --&gt; VSENSE</pre>
+
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>关键路径 / 检查点</th>
+              <th>方向与参数</th>
+              <th>核查方法与防反灌要求</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>冷态短路自检</td>
+              <td><code>IN+ ↔ GND</code>、<code>OUT+ ↔ GND</code></td>
+              <td>断电状态下万用表蜂鸣档测输入正负、输出正负，均不得导通蜂鸣。</td>
+            </tr>
+            <tr>
+              <td>电压档位确认（<code>H4</code>）</td>
+              <td>仅插 1 颗跳线帽（5V 插 <code>5-6</code>；12V 插 <code>1-2</code>）</td>
+              <td>建议真车后续改用固定焊死单颗电阻，取消可拔插跳线帽防止震动脱落或错插。</td>
+            </tr>
+            <tr>
+              <td>将来对接 STM32F103C8T6 最小系统板（<strong>防反灌红线</strong>）</td>
+              <td>5V 输出可接开发板 <code>5V</code> 引脚再经板载 3.3V LDO 降压（<strong>12V 版严禁直接进 MCU 板</strong>）</td>
+              <td>普通 STM32F103C8T6 蓝板 USB 5V 防倒灌保护随批次差异极大（<span class="ref-tag-pending">具体板卡防倒灌二极管有待实测确认</span>）。若 5V 降压板已给 MCU 供电，此时再把 MCU 插电脑 USB 或 ST-Link 5V 脚，可能导致 5V 电源互灌烧电脑 USB 口！<strong>插电脑下载/调试前必须拔掉外部 5V 供电，仅保留共地与 SWD。</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ref-footer">
+    FSEC 电控系统组学习工作台 · 公共硬件参考文档（无个人信息 · 仅限桌面教学）
+  </footer>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>硬件参考 · TB6612FNG 电机驱动 + STM32F103C8T6</title>
+  <link rel="stylesheet" href="./hw-ref.css" />
+</head>
+<body>
+  <header class="ref-topbar">
+    <div class="ref-topbar-inner">
+      <div class="ref-brand">
+        <span class="ref-badge">硬件参考</span>
+        <p class="ref-top-title">TB6612FNG 电机驱动模块 + STM32F103C8T6</p>
+      </div>
+      <a class="ref-back-link" href="../index.html">← 返回学习工作台</a>
+    </div>
+  </header>
+
+  <main class="ref-main">
+    <section class="ref-hero">
+      <span class="ref-eyebrow">桌面低压教学联调参考（≤12V 小电机）</span>
+      <h1>TB6612FNG 双路有刷直流驱动 + STM32F103C8T6 最小系统板</h1>
+      <p>适用范围：本文为公共硬件参考。画板焊接学员请通读全篇；免画板成品模块联调学员不要求下单打板或焊接，只需对照「最小系统板接线、电平与防反灌、冷态检查」章节实操。</p>
+    </section>
+
+    <section class="ref-card">
+      <h2>1. 前置知识与适合做到哪一步</h2>
+      <ul>
+        <li><strong>前置知识</strong>：能看懂直流电源正负极与共地概念、会使用万用表通断档与直流电压档、会使用 STM32CubeMX 配置 GPIO、ADC（读电位器）与定时器 PWM 输出。</li>
+        <li><strong>画板焊接 + 联调学员</strong>：先照开源原理图独立重画原理图与 2 层 PCB 并送审，过审后领券打样焊接，通断自检合格后再接 STM32F103C8T6 联调。</li>
+        <li><strong>免画板成品模块联调学员</strong>：直接使用现成 TB6612FNG 成品模块或已有小车底盘接入 STM32F103C8T6 联调即可，<strong>不需要下单画板或焊接</strong>。</li>
+      </ul>
+      <div class="ref-callout is-danger">
+        <strong>安全范围声明：</strong>本任务仅限桌面低压（VM = 5V–12V）小型玩具直流电机教学验证，严禁接入实车高压电池或大功率动力电机。
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>2. 实际所用器件与电路核对（对照已核开源图纸 REV 1.0）</h2>
+      <p>核对依据：<code>TB6612电机驱动模块 REV 1.0（2023-01-27）</code> 原理图、BOM 表及实物图。</p>
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>位号</th>
+              <th>实际型号 / 规格</th>
+              <th>用途与工作原理</th>
+              <th>在本任务中的作用与注意事项</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>U2</code></td>
+              <td><code>TB6612FNG</code>（SSOP-24，0.65mm 间距）</td>
+              <td>东芝双通道 MOSFET 全桥驱动 IC，内部用低导通电阻 MOS 管构成双 H 桥，比传统三极管 L298N 发热更低。</td>
+              <td>接收 STM32 的 PWM 与方向信号，将外部 VM 电源按占空比和转向输出到电机两端。注意 0.65mm 密脚焊接防连锡。</td>
+            </tr>
+            <tr>
+              <td><code>C3, C4</code></td>
+              <td><code>100nF</code>（0603 贴片陶瓷电容，2 颗）</td>
+              <td>高频退耦电容，分别并联在 <code>VCC–GND</code> 与 <code>VM(12V)–GND</code> 之间，吸收芯片开关瞬间的高频尖峰。</td>
+              <td>PCB 摆放需尽量贴近芯片对应电源与地脚，防止数字电源抖动或逻辑误动作。</td>
+            </tr>
+            <tr>
+              <td><code>C5</code></td>
+              <td><code>10uF</code>（<code>CAP-SMD_L3.5-W2.8</code> 有极性贴片钽电容，1 颗）</td>
+              <td>电机动力电源 <code>VM</code> 储能电容，平抑电机换向与 PWM 开关时的母线电压跌落。</td>
+              <td><strong>实测避坑：</strong>原理图带 <code>+</code> 极性符号，实物图顶部为黄色 3528 有极性钽电容，横杠端为正极，<strong>反接上电有爆裂风险</strong>。</td>
+            </tr>
+            <tr>
+              <td><code>H1, H2</code></td>
+              <td><code>1×8P 2.54mm</code> 排针（2 根）</td>
+              <td>分别引出左侧控制逻辑侧与右侧电机动力侧接口。</td>
+              <td>已核实丝印：<code>H1</code>（1→8）为 <code>PWMA / AIN2 / AIN1 / STBY / BIN1 / BIN2 / PWMB / GND</code>；<code>H2</code>（1→8）为 <code>12V(VM) / VCC / GND / AO1 / AO2 / BO2 / BO1 / GND</code>。</td>
+            </tr>
+            <tr>
+              <td>主控板</td>
+              <td><code>STM32F103C8T6</code> 最小系统板（常规蓝板）</td>
+              <td>ARM Cortex-M3 微控制器（3.3V 主供电），通过 12 位 ADC 采集电位器电压，再以 TIM 定时器产生可调占空比 PWM。</td>
+              <td>提供控制信号、串口输出调试信息，并给 TB6612 的 <code>VCC</code> 供应 3.3V 逻辑电源。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>3. 原厂数据手册直链与优先阅读章节</h2>
+      <ul>
+        <li>
+          <strong>东芝 TB6612FNG 产品与手册页：</strong><br />
+          <a class="ref-link" href="https://toshiba.semicon-storage.com/us/semiconductor/product/motor-driver-ics/brushed-dc-motor-driver-ics/detail.TB6612FNG.html" target="_blank" rel="noopener noreferrer">https://toshiba.semicon-storage.com/us/semiconductor/product/motor-driver-ics/brushed-dc-motor-driver-ics/detail.TB6612FNG.html</a><br />
+          英文 PDF 直链：<a class="ref-link" href="https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG" target="_blank" rel="noopener noreferrer">TB6612FNG_datasheet_en_20141001.pdf</a><br />
+          <em>先看哪几张表/章节：</em>① <strong>Pin Assignment / Pin Functions</strong>（核对 VM/VCC/PGND/GND/STBY）；② <strong>Control Function Truth Table</strong>（IN1/IN2/PWM/STBY 真值表，弄清制动与停止区别）；③ <strong>Absolute Maximum Ratings</strong>（确认 VM 上限 15V、VCC 范围）；④ <strong>Electrical Characteristics</strong>（确认 <code>VIH ≥ 0.7×VCC</code>、<code>VIL ≤ 0.3×VCC</code>）。
+        </li>
+        <li>
+          <strong>ST STM32F103C8T6 数据手册：</strong><br />
+          <a class="ref-link" href="https://www.st.com/resource/en/datasheet/stm32f103c8.pdf" target="_blank" rel="noopener noreferrer">https://www.st.com/resource/en/datasheet/stm32f103c8.pdf</a><br />
+          <em>先看哪几张表/章节：</em>① <strong>Pinouts and pin descriptions</strong>（重点查 <code>PA0</code> 为 <code>TTa</code> 仅耐 3.3V 不可接 5V，而 <code>PA9/PA10</code> 为 <code>FT</code> 5V 容忍）；② <strong>Power supply scheme</strong>（理解 VDD=3.3V 供电要求）。
+        </li>
+      </ul>
+    </section>
+
+    <section class="ref-card">
+      <h2>4. 最小系统板接线方案、电平条件与防反灌核查</h2>
+      <pre class="ref-diagram">[10kΩ 电位器] --(0~3.3V)--&gt; PA0 (ADC, TTa限3.3V!)
+  (两端只接 3.3V 与 GND)
+                               +-------------------------+
+[电脑 USB / ST-Link] ====&gt; |   STM32F103C8T6 最小系统板  | === PA9/PA10 ===&gt; [USB-TTL] (不接5V/3V3防反灌)
+  (仅单一源给MCU供5V-&gt;3.3V)    |                         |
+                               | PA1 (PWM)   -----------&gt; H1-1 PWMA  |
+                               | PA2 (GPIO)  -----------&gt; H1-3 AIN1  |  +----------------+
+                               | PA3 (GPIO)  -----------&gt; H1-2 AIN2  |=&gt;| TB6612FNG 模块 | === AO1/AO2 ===&gt; [小直流电机]
+                               | PA4 (GPIO)  -----------&gt; H1-4 STBY  |  +----------------+
+                               | 3.3V 输出   -----------&gt; H2-2 VCC   |          ^
+                               | GND         -----------&gt; GND (共地) |          | (5V~12V,严禁超15V)
+                               +-------------------------+          +--- [外部直流电源] (负极同接GND)</pre>
+
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>信号 / 电源链</th>
+              <th>方向与接线</th>
+              <th>电平与供电核查结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>逻辑供电 <code>VCC</code></td>
+              <td><code>STM32 3.3V → TB6612 VCC (H2-2)</code></td>
+              <td>TB6612 手册允许 <code>VCC = 2.7V–5.5V</code>。接 3.3V 后内部输入门槛 <code>VIH = 0.7×3.3V ≈ 2.31V</code>，3.3V GPIO 可稳定驱动，<strong>同时完全杜绝 5V 灌回 MCU</strong>。</td>
+            </tr>
+            <tr>
+              <td>控制信号 <code>PWMA / AIN1 / AIN2 / STBY</code></td>
+              <td><code>PA1 / PA2 / PA3 / PA4 → H1 对应脚</code></td>
+              <td>单向信号（STM32 输出 → TB6612 输入），3.3V 推挽电平与 3.3V 逻辑侧匹配。</td>
+            </tr>
+            <tr>
+              <td>电位器模拟输入 <code>PA0</code></td>
+              <td>电位器两端接 <code>3.3V</code> 与 <code>GND</code>，中脚接 <code>PA0</code></td>
+              <td><strong>严禁接 5V！</strong>手册标明 <code>PA0</code> 为 <code>TTa</code>（非 5V 容忍），超 3.6V 会击穿内部钳位或损坏 ADC。</td>
+            </tr>
+            <tr>
+              <td>动力电源 <code>VM</code> 与三地共地</td>
+              <td>外部电源 <code>5V–12V</code> 接 <code>H2-1(12V)</code>，电源负、<code>H2-3/H2-8/H1-8</code> 与 STM32 <code>GND</code> 相连</td>
+              <td>VM 绝不接 MCU 的 3.3V/5V，也绝不可超过 15V（原开源丝印写了 12V，参考此上限）。不共地会导致控制信号漂移无动作。</td>
+            </tr>
+            <tr>
+              <td>USB / ST-Link / 串口防反灌</td>
+              <td>仅保留 1 路主供电（如 ST-Link 3.3V 或开发板 USB 5V）；接外部 USB-TTL 仅连 <code>TX/RX/GND</code></td>
+              <td>市面廉价 STM32 蓝板 USB 5V 串联二极管或 LDO 防倒灌能力随批次差异极大（<span class="ref-tag-pending">具体板卡防反灌电路待确认</span>），因此禁止同时接多路电源正极。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>链路如何实现任务目标 &amp; 上电前检查</h3>
+      <ul>
+        <li><strong>功能链路</strong>：旋动电位器改变分压（0–3.3V）→ STM32 ADC 采样转为数字量 → 固件将采样值映射为 <code>TIM2</code> 占空比改变 <code>PWMA</code>，同时按键翻转 <code>AIN1/AIN2</code> → TB6612 将占空比切换为 <code>AO1/AO2</code> 功率脉冲驱动电机变速换向，<code>USART1</code> 实时打印状态。</li>
+        <li><strong>冷态检查方法</strong>：上电前断电用万用表蜂鸣档测 <code>VM–GND</code>、<code>VCC–GND</code>、<code>3.3V–GND</code>，确认无蜂鸣短路；特别核查 <code>C5</code> 钽电容极性未焊反；随后先只开外部小电源 5V–12V 并限流测试，再接入 MCU 联调。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="ref-footer">
+    FSEC 电控系统组学习工作台 · 公共硬件参考文档（无个人信息 · 仅限桌面教学）
+  </footer>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>硬件参考 · CH340C USB 转 TTL 串口模块</title>
+  <link rel="stylesheet" href="./hw-ref.css" />
+</head>
+<body>
+  <header class="ref-topbar">
+    <div class="ref-topbar-inner">
+      <div class="ref-brand">
+        <span class="ref-badge">硬件参考</span>
+        <p class="ref-top-title">CH340C USB 转 TTL 串口模块 + STM32F103C8T6</p>
+      </div>
+      <a class="ref-back-link" href="../index.html">← 返回学习工作台</a>
+    </div>
+  </header>
+
+  <main class="ref-main">
+    <section class="ref-hero">
+      <span class="ref-eyebrow">桌面串口调试与防反灌硬件参考（≤5V 桌面调试）</span>
+      <h1>CH340C USB-TTL 模块 V2.0 + STM32F103C8T6 最小系统板</h1>
+      <p>适用范围：本文为公共硬件参考。仅负责画图审图验证的学员<strong>不需要下单打样、焊接或上电</strong>；选择打样焊接或用于调试 STM32 串口的学员，请重点核对本页标记为「待确认」的原图引脚细节及 5V/3.3V 防反灌规范。</p>
+    </section>
+
+    <section class="ref-card">
+      <h2>1. 前置知识与不同任务范围边界</h2>
+      <ul>
+        <li><strong>前置知识</strong>：认识 USB 5V 供电与 3.3V LDO 稳压芯片；理解 UART 异步串口的 <code>TXD→RX</code> / <code>RXD→TX</code> 交叉接法与共地要求；会用万用表测对地短路和静态引脚电压。</li>
+        <li><strong>仅审图观察学员</strong>：在立创 EDA 独立复刻重画原理图与 PCB 并提交审图、讲清保险丝和 LDO 原理即可，<strong>不要求购买物料、焊接或插电脑上电</strong>。</li>
+        <li><strong>打样环回与联调学员</strong>：审图通过后才可打样焊接；先完成冷态不短路测试与电脑端 <code>TXD–RXD</code> 短接自发自收，再按防反灌规范连接 STM32F103C8T6 串口。</li>
+      </ul>
+    </section>
+
+    <section class="ref-card">
+      <h2>2. 实际所用器件核对与「待确认」诚实标注</h2>
+      <p>核对依据：<code>CH340C USB-TTL V2.0</code>（49.0mm × 19.0mm 双层 PCB 截图、14 项 BOM 表与实物图）。<strong>说明：由于尚未核对到该版本 CH340C 工程的原始原理图 PDF，凡无法仅靠 BOM 与 PCB 截图 100% 实证的连线细节均如实标为「待确认」，不作猜测。</strong></p>
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>位号</th>
+              <th>实际器件与 BOM 规格</th>
+              <th>用途与工作原理</th>
+              <th>实证状态与注意事项</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>U1</code></td>
+              <td><code>CH340C</code>（SOP-16 150mil）</td>
+              <td>沁恒 USB 转异步串口桥接芯片，内部集成时钟无需外接晶振，实现电脑 USB 与单片机 UART 互转。</td>
+              <td><span class="ref-tag-pending">VCC 供电档位待确认</span> 需在原开源工程原理图中核实 <code>U1</code> 电源脚是接 5V（<code>V3</code> 接 <code>C4/C5</code> 电容到地）还是接 3.3V（<code>V3</code> 与 <code>VCC</code> 短接），不可仅凭 PCB 截图猜。</td>
+            </tr>
+            <tr>
+              <td><code>U2</code></td>
+              <td><code>SC662K-3.3</code>（SOT-23）</td>
+              <td>3.3V 低压差线性稳压器（最高输入 6.0V，最大输出 250mA），将 USB 5V 降压出 3.3V。</td>
+              <td>切勿用这个仅 250mA 的小 LDO 去带电机或大电流外设。</td>
+            </tr>
+            <tr>
+              <td><code>F1</code></td>
+              <td><code>0.5A / 6V</code> 自恢复保险丝（0805）</td>
+              <td>串联在 USB 5V 输入端，发生短路或过流时阻值剧增断开保护，防止烧毁电脑 USB 口。</td>
+              <td>绘制时确认串联在电源入口路径，而非并联到地。</td>
+            </tr>
+            <tr>
+              <td><code>C1–C5</code></td>
+              <td><code>10uF/10V</code>(0805) ×1、<code>1uF/50V</code>(0603) ×2、<code>100nF/50V</code>(0603) ×2</td>
+              <td>分别为 USB 5V 储能滤波、LDO 输入输出稳压以及 CH340C 电源与 <code>V3</code> 脚退耦。</td>
+              <td>需按原工程原理图核对每颗电容具体对应的网络节点。</td>
+            </tr>
+            <tr>
+              <td><code>LED1–LED3</code> &amp; <code>R1–R3</code></td>
+              <td>红/蓝/绿 0603 LED + <code>10kΩ</code> ×1、<code>510Ω</code> ×2</td>
+              <td>分别用于电源上电指示（PWR）与 TXD / RXD 通信指示。</td>
+              <td>BOM 已列全 3 色 LED 与限流电阻（注意看清 LED 极性丝印）。</td>
+            </tr>
+            <tr>
+              <td><code>P1, P2, P3</code></td>
+              <td><code>USB-A</code> 公头、<code>2×5P</code> 排针（<code>TXD/RXD/GND/3V3/5V</code>）、<code>1×2P</code> 排针（<code>P3</code>）</td>
+              <td><code>P1</code> 插电脑；<code>P2</code> 引出串口信号与电源；<code>P3</code> 疑似切换跳线或 RTS/DTR。</td>
+              <td><span class="ref-tag-pending">P3 功能定义待确认</span> 因未见原始原理图 PDF，打开开源工程画图前请先核对 <code>P3</code> 两脚连接至 CH340C 哪两个引脚，再决定是否插跳线帽。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ref-card">
+      <h2>3. 原厂数据手册直链与优先阅读章节</h2>
+      <ul>
+        <li>
+          <strong>南京沁恒 CH340 官方手册页面（CH340DS1）：</strong><br />
+          <a class="ref-link" href="https://www.wch.cn/downloads/CH340DS1_PDF.html" target="_blank" rel="noopener noreferrer">https://www.wch.cn/downloads/CH340DS1_PDF.html</a><br />
+          英文页面：<a class="ref-link" href="https://www.wch-ic.com/downloads/CH340DS1_PDF.html" target="_blank" rel="noopener noreferrer">https://www.wch-ic.com/downloads/CH340DS1_PDF.html</a><br />
+          <em>先看哪几张表/章节：</em>① <strong>引脚说明与封装图</strong>（看清 CH340C 的 <code>VCC / V3 / UD+ / UD- / TXD / RXD</code>，注意其免外接晶振引脚定义）；② <strong>5V 与 3.3V 供电连接说明</strong>（5V 时 <code>V3</code> 接 0.1μF 电容到地；3.3V 时 <code>V3</code> 必须与 <code>VCC</code> 短接）；③ <strong>直流电气参数（DC Characteristics）</strong>（核对输入高低电平门限与串口 I/O 电平是否随 <code>VCC</code> 变化）。
+        </li>
+        <li>
+          <strong>ST STM32F103C8T6 数据手册：</strong><br />
+          <a class="ref-link" href="https://www.st.com/resource/en/datasheet/stm32f103c8.pdf" target="_blank" rel="noopener noreferrer">https://www.st.com/resource/en/datasheet/stm32f103c8.pdf</a><br />
+          <em>先看哪张表：</em><strong>Pinouts and pin descriptions</strong>，核实 <code>PA9 (USART1_TX)</code> 与 <code>PA10 (USART1_RX)</code> 均标注为 <strong><code>FT</code>（5V 容忍）</strong>。
+        </li>
+        <li>
+          <strong>SC662K-3.3 稳压芯片原厂规格书：</strong>直链 <span class="ref-tag-pending">待确认</span>（可由立创 BOM 封装对应商详页查阅输入耐压 6V 与 250mA 上限参数）。
+        </li>
+      </ul>
+    </section>
+
+    <section class="ref-card">
+      <h2>4. 接线链路、5V/3.3V 双向电平与 USB 防反灌核查</h2>
+      <pre class="ref-diagram">第 1 步（免单片机环回测试）：
+[电脑 USB-A] ====&gt; [P1 + F1(0.5A)] ===&gt; [CH340C V2.0] --- TXD &lt;-&gt; RXD (用杜邦线短接自发自收)
+
+第 2 步（连接 STM32F103C8T6 串口打印）：
+[CH340C 模块]                                  [STM32F103C8T6 最小系统板]
+   TXD  -------------------------------------&gt;  PA10 (USART1_RX, FT 5V容忍)
+   RXD  &lt;-------------------------------------  PA9  (USART1_TX, FT)
+   GND  --------------------------------------  GND  (必须共地!)
+   5V / 3V3   (X 不连接! 若核心板已插ST-Link或自身USB，禁止再接电源线防双电源反灌!)</pre>
+
+      <div class="ref-table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>核查项</th>
+              <th>条件与判断规则</th>
+              <th>实操安全要求</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>5V vs 3.3V 双向电平条件</td>
+              <td>根据 <code>CH340DS1</code> 手册，CH340C 的串口 I/O 电平严格跟随其 <code>VCC</code> 供电：<br />• 若实测板载 CH340C 为 5V 供电：<code>TXD</code> 空闲高电平约 5V，仅可接入 STM32 的 <strong><code>FT</code></strong> 引脚（如 <code>PA9/PA10</code>），严禁接非 <code>FT</code> 脚；同时需在 <code>CH340DS1</code> 参数表确认 5V 下 <code>VIH</code> 是否兼容 3.3V 驱动。<br />• 若实测板载 CH340C 为 3.3V 供电：<code>TXD/RXD</code> 为 3.3V，不得把外部 5V 信号灌入 CH340C 引脚。</td>
+              <td>连接单片机前，先单插模块到电脑，用万用表测 <code>TXD–GND</code> 空闲静态电压即可确认模块实际 I/O 电平。</td>
+            </tr>
+            <tr>
+              <td>开发板供电与 USB 防反灌</td>
+              <td>电脑 USB、ST-Link、CH340C 与开发板之间存在多条潜在供电回流路径（不同批次开发板保护电路 <span class="ref-tag-pending">待确认</span>）。</td>
+              <td><strong>铁律：</strong>若 STM32 已插着 ST-Link 或自身的 USB 线供电，CH340C 的 <code>5V</code> 和 <code>3V3</code> 排针<strong>必须悬空不接</strong>，只接 <code>TXD / RXD / GND</code>；切勿多台设备电源正极并联，同时防止 3.3V 未供电时从 TXD 经芯片内部 ESD 二极管寄生反灌上电。</td>
+            </tr>
+            <tr>
+              <td>上电前检查与验证</td>
+              <td>1. 断电测 <code>5V–GND</code>、<code>3V3–GND</code> 不短路。<br />2. 单插电脑认出 <code>USB-SERIAL CH340</code> 端口后短接 <code>TXD/RXD</code> 自发自收原样回显。</td>
+              <td>仅自发自收通过且确认空闲电压无异常后，再连接 STM32 的 <code>PA9/PA10</code> 打印固件调试日志。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ref-footer">
+    FSEC 电控系统组学习工作台 · 公共硬件参考文档（无个人信息 · 仅限桌面教学）
+  </footer>
+</body>
+</html>
