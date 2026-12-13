@@ -1,0 +1,569 @@
+/* 「我的任务」公开姓名查表版样式：沿用 V2 Pit wall 深色导航、亮绿动作色与高对比浅色阅读卡 */
+
+.topbar-my-task-btn {
+  background: var(--lime, #bef373);
+  color: #142422;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.topbar-my-task-btn:hover {
+  background: #d0ff95;
+  color: #10201d;
+}
+
+.task-strip-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.task-strip .btn-my-task-hero {
+  background: #142131;
+  color: #f0f5fc;
+  border: 1.5px solid var(--lime, #bef373);
+  border-radius: 99px;
+  min-height: 44px;
+  padding: 11px 20px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.task-strip .btn-my-task-hero:hover {
+  background: #22364d;
+  color: #ffffff;
+}
+
+.my-task-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(11, 17, 27, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.my-task-backdrop.hidden {
+  display: none !important;
+}
+
+.my-task-dialog {
+  width: min(820px, 100%);
+  max-height: 92vh;
+  background: var(--surface, #ffffff);
+  color: var(--text, #182434);
+  border: 1px solid var(--border, #dce5ed);
+  border-radius: var(--radius, 17px);
+  box-shadow: 0 24px 60px rgba(10, 15, 25, 0.44);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.my-task-dialog-head {
+  background: #142131;
+  color: #f0f5fc;
+  padding: 15px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #2b3a4f;
+  flex-shrink: 0;
+}
+
+.my-task-dialog-title-wrap {
+  min-width: 0;
+}
+
+.my-task-dialog-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.my-task-dialog-sub {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #c6d2e1;
+}
+
+.my-task-close-btn {
+  background: #25364b;
+  color: #f0f5fc;
+  border: 1px solid #4d627d;
+  border-radius: 9px;
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.my-task-close-btn:hover {
+  background: #334a63;
+}
+
+.my-task-dialog-body {
+  padding: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.my-task-privacy-note {
+  background: #f1f5f8;
+  border: 1px solid #cbd9e6;
+  border-left: 4px solid #176452;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 0.84rem;
+  color: #24364a;
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+
+.my-task-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.my-task-field {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.my-task-field label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #182434;
+}
+
+.my-task-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #bccad8;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.my-task-field input:focus {
+  border-color: #176452;
+  outline: 2px solid rgba(23, 100, 82, 0.22);
+}
+
+.my-task-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-task-submit-btn {
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  background: #176452;
+  color: #ffffff;
+  border: 1px solid #0f5141;
+  cursor: pointer;
+}
+
+.my-task-submit-btn:hover:not(:disabled) {
+  background: #0f5141;
+}
+
+.my-task-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.my-task-clear-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+}
+
+.my-task-clear-btn:hover {
+  background: #f1f5f9;
+}
+
+.my-task-status {
+  margin: 10px 0 0;
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.my-task-status.is-error {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+}
+
+.my-task-status.is-warn {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+}
+
+/* 查表后的公开任务卡 */
+.my-task-card {
+  margin-top: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.my-task-card-banner {
+  background: linear-gradient(120deg, #172638 0%, #1d4a46 100%);
+  color: #ffffff;
+  padding: 16px 18px;
+}
+
+.my-task-recipient-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(190, 243, 115, 0.16);
+  border: 1px solid var(--lime, #bef373);
+  color: #e4fcc2;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.my-task-card-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.38;
+  color: #ffffff;
+}
+
+.my-task-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 18px;
+  background: #f4f7fa;
+  border-bottom: 1px solid #dce5ed;
+}
+
+.my-task-meta-item {
+  background: #ffffff;
+  border: 1px solid #dce5ed;
+  border-radius: 10px;
+  padding: 9px 12px;
+  min-width: 0;
+}
+
+.my-task-meta-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #526173;
+  margin-bottom: 3px;
+}
+
+.my-task-meta-value {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.my-task-card-sections {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.my-task-section {
+  border-bottom: 1px dashed #dce5ed;
+  padding-bottom: 14px;
+}
+
+.my-task-section:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.my-task-section h4 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #176452;
+}
+
+.my-task-section p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #1e293b;
+  line-height: 1.62;
+  word-break: break-word;
+}
+
+.my-task-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  line-height: 1.62;
+}
+
+.my-task-list li {
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+
+.my-task-list li:last-child {
+  margin-bottom: 0;
+}
+
+.my-task-subblock {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f7fa;
+  border: 1px solid #dce5ed;
+}
+
+.my-task-subblock-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #182434;
+  margin-bottom: 4px;
+}
+
+.my-task-safety-box {
+  margin-top: 10px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #78350f;
+  line-height: 1.55;
+}
+
+.my-task-ref-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.my-task-hwref-box {
+  background: #effaf5;
+  border: 1px solid #a7d7c5;
+  border-left: 4px solid #176452;
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.my-task-hwref-title {
+  margin: 0 0 4px !important;
+  font-weight: 800;
+  color: #124236 !important;
+  font-size: 0.92rem !important;
+}
+
+.my-task-hwref-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 9px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: #176452;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.my-task-hwref-btn:hover {
+  background: #0f5141;
+  color: #ffffff;
+}
+
+.my-task-ref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.my-task-ref-item {
+  background: #f8fafc;
+  border: 1px solid #dce5ed;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.my-task-ref-link {
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  text-decoration: underline;
+  word-break: break-all;
+  margin-bottom: 4px;
+}
+
+.my-task-ref-link:hover {
+  color: #1e40af;
+}
+
+.my-task-ref-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #334155;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.my-task-submit-section {
+  background: #f8fafc;
+  border: 1px solid #cbd9e6;
+  border-left: 4px solid #1d4ed8;
+  border-radius: 10px;
+  padding: 12px 13px !important;
+  border-bottom: 1px solid #cbd9e6 !important;
+}
+
+.my-task-submit-loc {
+  margin: 0 0 8px !important;
+  font-size: 0.85rem !important;
+  font-weight: 700;
+  color: #1e3a8a !important;
+}
+
+.my-task-submit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.my-task-submit-item {
+  background: #ffffff;
+  border: 1px solid #dce5ed;
+  border-radius: 9px;
+  padding: 9px 11px;
+}
+
+.my-task-submit-stage {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.my-task-submit-line {
+  margin: 2px 0 !important;
+  font-size: 0.86rem !important;
+  color: #334155 !important;
+  line-height: 1.5 !important;
+}
+
+.my-task-card-footer {
+  padding: 12px 18px;
+  background: #f4f7fa;
+  border-top: 1px solid #dce5ed;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.my-task-footer-hint {
+  font-size: 0.8rem;
+  color: #526173;
+}
+
+@media (max-width: 640px) {
+  .my-task-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .my-task-dialog {
+    max-height: 94vh;
+    border-radius: 16px 16px 12px 12px;
+  }
+
+  .my-task-dialog-head {
+    padding: 12px 14px;
+  }
+
+  .my-task-dialog-body {
+    padding: 14px;
+  }
+
+  .my-task-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .my-task-form-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .my-task-meta-grid {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .my-task-card-sections {
+    padding: 12px;
+  }
+
+  .my-task-submit-btn,
+  .my-task-clear-btn,
+  .my-task-hwref-btn,
+  .task-strip .btn-my-task-hero {
+    width: 100%;
+  }
+
+  .task-strip-cta {
+    width: 100%;
+  }
+}

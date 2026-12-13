@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FSEC 电控系统组学习工作台</title>
   <link rel="stylesheet" href="./styles.css?v=quiz-draft1" />
+  <link rel="stylesheet" href="./my-task.css?v=20261213-public1" />
 <style>
 .course-link-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;min-width:0;max-width:100%}
 .course-link-copy{max-width:100%;font-size:.86rem}
@@ -25,6 +26,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;justify-content:flex-end">
         <span class="offline-pill">本机存档 · V2</span>
+        <button type="button" id="btnOpenMyTaskTop" class="btn btn-sm topbar-my-task-btn" data-open-my-task>我的任务</button>
         <a class="btn btn-outline btn-sm" href="./guide.html" target="_blank" rel="noopener noreferrer" aria-label="使用说明（新标签页）">使用说明 ↗</a>
       </div>
     </div>
@@ -79,6 +81,7 @@
           </div>
           <div class="task-strip-cta">
             <button type="button" id="btnContinueStudy" class="btn btn-primary btn-continue">继续学习</button>
+            <button type="button" id="btnOpenMyTaskHome" class="btn btn-outline btn-my-task-hero" data-open-my-task>我的任务</button>
           </div>
         </section>
 
@@ -168,6 +171,9 @@
     <p>FSEC 电控系统组新手学习站 V2 · 纯静态无后端 · 仿真实验仅供教学，不上实车</p>
   </footer>
 
+  <div id="myTaskModalRoot"></div>
+
   <script type="module" src="./app.js?v=20261213-focus"></script>
+  <script type="module" src="./my-task.js?v=20261213-public1"></script>
 </body>
 </html>
