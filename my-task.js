@@ -453,7 +453,12 @@ function initMyTaskFeature() {
     statusBox.className = `my-task-status ${kind === 'warn' ? 'is-warn' : 'is-error'}`;
   }
 
+  let lookupSequence = 0;
+
   function clearState({ clearName = true, closeModal = false } = {}) {
+    lookupSequence += 1;
+    submitBtn.disabled = false;
+    submitBtn.textContent = '查询任务';
     activeCard = null;
     cardSlot.replaceChildren();
     if (clearName) {
@@ -504,6 +509,9 @@ function initMyTaskFeature() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const lookupId = ++lookupSequence;
+    submitBtn.disabled = false;
+    submitBtn.textContent = '查询任务';
     const rawName = nameInput.value;
     nameInput.value = '';
     activeCard = null;
@@ -520,7 +528,9 @@ function initMyTaskFeature() {
 
     try {
       const bundle = await loadPublicBundle();
+      if (lookupId !== lookupSequence) return;
       const result = await lookupPublicTask(rawName, bundle);
+      if (lookupId !== lookupSequence) return;
       if (result.status === 'ambiguous') {
         setStatus('warn', '检测到重名记录，系统不会自动猜测或展示他人任务，请联系带教单独核对本人任务。');
         return;
@@ -534,12 +544,15 @@ function initMyTaskFeature() {
       cardSlot.appendChild(cardEl);
       cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch {
+      if (lookupId !== lookupSequence) return;
       activeCard = null;
       cardSlot.replaceChildren();
       setStatus('error', '读取任务数据失败，请刷新页面或检查本地服务后重试。');
     } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = '查询任务';
+      if (lookupId === lookupSequence) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '查询任务';
+      }
     }
   });
 }
