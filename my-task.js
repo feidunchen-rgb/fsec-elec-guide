@@ -2,6 +2,7 @@
 // 严格隔离：不修改或读写原有课程、测验、学习进度、浏览器持久化存储或网址参数。
 
 const BUNDLE_URL = './tasks-public.json';
+const ACCEPTANCE_LOCATION = '新工科（10A下面）103';
 const enc = new TextEncoder();
 
 let publicBundleCache = null;
@@ -213,6 +214,7 @@ function taskChecklistMarkdown(card) {
     if (!Array.isArray(refs) || !refs.length) out.push('- 待确认');
   }
   addList('## 怎样算通过', card.acceptance, '- [ ] ');
+  if (Array.isArray(card.acceptance) && card.acceptance.length) out.push('- 验收地点：' + ACCEPTANCE_LOCATION);
   const checklist = card.submissionChecklist;
   out.push('', '## 做完交什么', '', '- 提交地点 / 方式：' + plain(checklist?.submitLocation));
   const items = Array.isArray(checklist?.items) ? checklist.items : [];
@@ -308,6 +310,9 @@ function buildCardElement(card, onExitAndClear) {
   // 3. 怎样算通过
   const accSec = el('section', 'my-task-section');
   accSec.appendChild(el('h4', '', '怎样算通过'));
+  if (Array.isArray(card.acceptance) && card.acceptance.length) {
+    accSec.appendChild(el('p', 'my-task-submit-loc', `验收地点：${ACCEPTANCE_LOCATION}`));
+  }
   accSec.appendChild(renderList(card.acceptance));
   sections.appendChild(accSec);
 
